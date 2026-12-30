@@ -177,8 +177,8 @@ const showGridControlsEver =
             <div class="field">
               <label for="ctl-unit">Unit</label>
               <select id="ctl-unit">
-                <option value="in" selected={page.defaultConfig.unit === 'in'}>Inches (in)</option>
-                <option value="mm" selected={page.defaultConfig.unit === 'mm'}>Millimeters (mm)</option>
+                <option value="in" selected={page.defaultConfig.unit === 'in'}>in (Inches)</option>
+                <option value="mm" selected={page.defaultConfig.unit === 'mm'}>mm (Metric)</option>
               </select>
             </div>
           </div>
@@ -187,7 +187,6 @@ const showGridControlsEver =
         {canShowPattern('square-grid') && (
           <div
             id="group-count-inputs"
-            data-pattern-section="square-grid"
             style={pattern === 'square-grid' && page.defaultConfig.gridMode === 'count' ? '' : 'display:none;'}
           >
             <div class="field-row">
@@ -676,6 +675,11 @@ const showGridControlsEver =
         const allowed = (el.dataset.patternSection || '').split(',').map((s) => s.trim());
         el.style.display = allowed.includes(config.pattern) ? '' : 'none';
       });
+      const spacingEl = document.getElementById('group-spacing-inputs');
+      const countEl = document.getElementById('group-count-inputs');
+      const showCountMode = config.pattern === 'square-grid' && config.gridMode === 'count';
+      if (spacingEl) spacingEl.style.display = showCountMode ? 'none' : '';
+      if (countEl) countEl.style.display = showCountMode ? '' : 'none';
       const advTiled = document.getElementById('group-adv-tiled');
       if (advTiled) advTiled.style.display = config.tiledEnabled ? '' : 'none';
       const inkGroup = document.getElementById('group-ink-style');
