@@ -459,3 +459,46 @@ test('Staff & guitar tab summaryText reports actual rendered count and canvas ha
   assert.ok(decoded);
   assert.deepEqual(decoded.strokes[0].points, [{ x: 3.14, y: 2.72 }, { x: 5, y: 1 }]);
 });
+
+test('Engineering pad honors exact Fixed Rows x Cols & calibration bounds, and blueprint page numbers use light ink', () => {
+  const eng10 = buildPaperScene({
+    ...DEFAULT_PAPER_CONFIG,
+    pattern: 'square-grid',
+    engineeringStyle: true,
+    gridMode: 'count',
+    fixedCols: 10,
+    fixedRows: 10,
+    paperSize: 'letter',
+    scaleX: 1.08,
+    scaleY: 1.08,
+  });
+  assert.ok(eng10.summaryText.startsWith('10 × 10 grid'), `Got: ${eng10.summaryText}`);
+  const cy = eng10.usableCenterYPt;
+  const maxScaledY = Math.max(
+    ...eng10.primitives
+      .filter((p) => p.kind === 'line')
+      .map((l) => Math.max(cy + (l.y1 - cy) * 1.08, cy + (l.y2 - cy) * 1.08))
+  );
+  assert.ok(maxScaledY <= eng10.heightPt - mmToPt(12.7) + 0.5, `Engineering grid overflowed bottom: ${maxScaledY}`);
+
+  const eng50 = buildPaperScene({
+    ...DEFAULT_PAPER_CONFIG,
+    pattern: 'square-grid',
+    engineeringStyle: true,
+    gridMode: 'count',
+    fixedCols: 10,
+    fixedRows: 50,
+    paperSize: 'letter',
+  });
+  assert.ok(eng50.summaryText.startsWith('10 × 50 grid'), `Got: ${eng50.summaryText}`);
+
+  const bp = buildPaperScene({
+    ...DEFAULT_PAPER_CONFIG,
+    pattern: 'square-grid',
+    blueprintStyle: true,
+    backgroundColor: '#1B4B82',
+    showPageNumbers: true,
+  });
+  const pageNumText = bp.primitives.find((p) => p.kind === 'text' && p.text === '1');
+  assert.ok(pageNumText && pageNumText.color === '#D8ECFF');
+});

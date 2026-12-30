@@ -414,7 +414,7 @@ const showGridControlsEver =
       </div>
     </div>
 
-    <div class="control-group">
+    <div class="control-group" id="group-batch-pages" style={page.defaultConfig.tiledEnabled ? 'display:none;' : ''}>
       <p class="control-group-title">Batch PDF Pages</p>
       <div class="field">
         <div class="quick-chips">
@@ -682,6 +682,8 @@ const showGridControlsEver =
       if (countEl) countEl.style.display = showCountMode ? '' : 'none';
       const advTiled = document.getElementById('group-adv-tiled');
       if (advTiled) advTiled.style.display = config.tiledEnabled ? '' : 'none';
+      const batchGroup = document.getElementById('group-batch-pages');
+      if (batchGroup) batchGroup.style.display = config.tiledEnabled ? 'none' : '';
       const inkGroup = document.getElementById('group-ink-style');
       if (inkGroup) {
         inkGroup.style.display =
@@ -721,7 +723,13 @@ const showGridControlsEver =
       }
       const needsFit = isFloorPlan || config.tiledEnabled;
       const cellMm =
-        config.unit === 'in' ? config.spacingValue * 25.4 : config.spacingValue;
+        config.gridMode === 'spacing'
+          ? config.unit === 'in'
+            ? config.spacingValue * 25.4
+            : config.spacingValue
+          : config.roomUnit === 'm'
+            ? 5
+            : 6.35;
       const fit = needsFit
         ? computeFloorPlanFit(
             config.roomWidth,
@@ -1209,6 +1217,18 @@ const showGridControlsEver =
     }
 
     syncControlsFromConfig();
+    if (window.location.hash.length > 1) {
+      const advDrawer = root.querySelector<HTMLDetailsElement>('.advanced-drawer');
+      const hasAdvChanges =
+        Math.abs(config.marginMm - baseConfig.marginMm) > 0.01 ||
+        Math.abs(config.bindingMarginMm - baseConfig.bindingMarginMm) > 0.01 ||
+        config.mirrorMargins !== baseConfig.mirrorMargins ||
+        config.showPageNumbers !== baseConfig.showPageNumbers ||
+        (!isFloorPlan && config.tiledEnabled !== baseConfig.tiledEnabled);
+      if (advDrawer && hasAdvChanges) {
+        advDrawer.open = true;
+      }
+    }
     render();
   }
 </script>

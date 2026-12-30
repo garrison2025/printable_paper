@@ -4,6 +4,8 @@ import {
   getPageDimensionsPt,
   mmToPt,
   inToPt,
+  ptToIn,
+  ptToMm,
   valueToPt,
   type GridMetrics,
   type PaperConfig,
@@ -154,17 +156,36 @@ export function buildPaperScene(config: PaperConfig, pageIndex = 0): PaperScene 
     }
 
     case 'square-grid': {
-      const { cols, rows, cellPt, offsetXPt, offsetYPt, gridWidthPt } = metrics;
+      let { cols, rows, cellPt, offsetXPt, offsetYPt, gridWidthPt } = metrics;
 
       // Engineering computation pad header box
       let startY = offsetYPt;
       let effRows = rows;
       if (config.engineeringStyle) {
         const headerH = mmToPt(14);
+        const headerGap = mmToPt(4);
+        const sx = clampScaleFactor(config.scaleX);
+        const sy = clampScaleFactor(config.scaleY);
+        const halfEffH = usableH / Math.max(1, sy) / 2;
+        const headerY = box.centerYPt - halfEffH;
+        const effBottom = box.centerYPt + halfEffH;
+        startY = headerY + headerH + headerGap;
+        const effAvailH = Math.max(36, effBottom - startY);
+        const effAvailW = Math.max(36, usableW / Math.max(1, sx));
+
+        if (config.gridMode === 'count') {
+          cellPt = Math.min(effAvailW / cols, effAvailH / rows);
+          gridWidthPt = cols * cellPt;
+          offsetXPt = leftPt + (usableW - gridWidthPt) / 2;
+          effRows = rows;
+        } else {
+          effRows = Math.max(1, Math.floor(effAvailH / cellPt));
+        }
+
         primitives.push({
           kind: 'rect',
           x: offsetXPt,
-          y: topPt,
+          y: headerY,
           w: gridWidthPt,
           h: headerH,
           stroke: majorLineColor,
@@ -173,23 +194,21 @@ export function buildPaperScene(config: PaperConfig, pageIndex = 0): PaperScene 
         primitives.push({
           kind: 'line',
           x1: offsetXPt + gridWidthPt * 0.35,
-          y1: topPt,
+          y1: headerY,
           x2: offsetXPt + gridWidthPt * 0.35,
-          y2: topPt + headerH,
+          y2: headerY + headerH,
           color: majorLineColor,
           widthPt: Math.max(0.8, minorWidth * 1.3),
         });
         primitives.push({
           kind: 'line',
           x1: offsetXPt + gridWidthPt * 0.72,
-          y1: topPt,
+          y1: headerY,
           x2: offsetXPt + gridWidthPt * 0.72,
-          y2: topPt + headerH,
+          y2: headerY + headerH,
           color: majorLineColor,
           widthPt: Math.max(0.8, minorWidth * 1.3),
         });
-        startY = topPt + headerH + mmToPt(4);
-        effRows = Math.max(1, Math.floor((bottomPt - startY) / cellPt));
       }
 
       const actualGridH = effRows * cellPt;
@@ -226,7 +245,7 @@ export function buildPaperScene(config: PaperConfig, pageIndex = 0): PaperScene 
         });
       }
 
-      summaryText = `${cols} × ${effRows} grid (${metrics.cellMm.toFixed(2)} mm / ${metrics.cellIn.toFixed(3)} in)`;
+      summaryText = `${cols} × ${effRows} grid (${ptToMm(cellPt).toFixed(2)} mm / ${ptToIn(cellPt).toFixed(3)} in)`;
       break;
     }
 
@@ -1343,7 +1362,7 @@ export function buildPaperScene(config: PaperConfig, pageIndex = 0): PaperScene 
       y: heightPt - Math.max(12, baseMarginPt / 2),
       text: `${pageIndex + 1}`,
       sizePt: 8,
-      color: '#64748B',
+      color: config.blueprintStyle ? '#D8ECFF' : '#64748B',
       anchor: 'middle',
     });
   }
