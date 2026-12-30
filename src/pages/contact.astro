@@ -1,0 +1,63 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const contactEmail = process.env.PUBLIC_CONTACT_EMAIL || '';
+---
+
+<BaseLayout
+  title="Contact | GridSheet Studio"
+  description="Report a printing scale issue, request a new printable grid specification, or contact the GridSheet Studio team."
+  canonicalPath="/contact/"
+>
+  <article class="card monograph-prose">
+    <div class="monograph-head">
+      <span class="monograph-kicker">STUDIO SUPPORT · CONTACT</span>
+      <h1>Contact GridSheet Studio</h1>
+      <p class="monograph-lead">
+        Have a bug report, printer calibration edge case, or suggestion for a new printable paper template?
+      </p>
+    </div>
+    <h2>Troubleshooting Checklist Before Reporting a Scale Issue</h2>
+    <ol>
+      <li>Confirm your PDF viewer print dialog is set to <strong>Actual Size / 100%</strong> (not "Fit" or "Shrink to Printable Area").</li>
+      <li>Print the <a href="/print-calibration/">100 mm / 4-inch Calibration Sheet</a> and measure both X and Y bars with a metal ruler.</li>
+      <li>Include your printer model, operating system, browser/PDF viewer, and measured X/Y values when submitting a report.</li>
+    </ol>
+    <h2>Direct Support &amp; Report Template</h2>
+    {contactEmail ? (
+      <p class="card-callout">
+        Email support directly at <a href={`mailto:${contactEmail}`}>{contactEmail}</a> with the details below.
+      </p>
+    ) : (
+      <p class="card-callout">
+        Support email is configured via <code>PUBLIC_CONTACT_EMAIL</code> at production deployment. Until then, copy the diagnostic snippet below when reporting issues.
+      </p>
+    )}
+    <pre style="background:var(--bg-canvas);border:1px solid var(--border-hairline);border-radius:4px;padding:12px 14px;font-family:var(--font-mono);font-size:0.8rem;overflow:auto;margin:14px 0 8px;"><code>Template URL: 
+Printer Model: 
+OS &amp; PDF Viewer: 
+Print Scale Setting: Actual Size (100%)
+Measured X (100mm bar): mm
+Measured Y (100mm bar): mm</code></pre>
+    <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-report-tpl">Copy Report Template</button>
+  </article>
+  <script>
+    const copyBtn = document.getElementById('btn-copy-report-tpl');
+    copyBtn?.addEventListener('click', async () => {
+      const tpl = [
+        `Template URL: ${window.location.origin}/`,
+        'Printer Model: ',
+        'OS & PDF Viewer: ',
+        'Print Scale Setting: Actual Size (100%)',
+        'Measured X (100mm bar): mm',
+        'Measured Y (100mm bar): mm',
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(tpl);
+        window.dispatchEvent(new CustomEvent('korab:toast', { detail: { title: 'Template Copied', detail: 'Paste into your bug report email or issue' } }));
+      } catch {
+        window.dispatchEvent(new CustomEvent('korab:toast', { detail: { title: 'Copy Unavailable', detail: 'Select and copy the template text above' } }));
+      }
+    });
+  </script>
+</BaseLayout>

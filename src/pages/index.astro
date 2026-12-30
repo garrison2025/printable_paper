@@ -1,0 +1,197 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PaperGenerator from '../components/PaperGenerator.astro';
+import PageInfoSections from '../components/PageInfoSections.astro';
+import { NAV_GROUPS, TOOL_PAGES_BY_PATH, type ToolPageSpec } from '../data/pages';
+
+const page = TOOL_PAGES_BY_PATH.get('/')!;
+
+const featuredPaths = [
+  { path: '/graph-paper/1-4-inch/', tag: '1/4 INCH', badge: 'Popular' },
+  { path: '/graph-paper/5mm/', tag: '5 MM METRIC', badge: 'A4 / Letter' },
+  { path: '/blueprint-paper/', tag: 'BLUEPRINT', badge: 'Arch' },
+  { path: '/isometric-graph-paper/', tag: '30° / 3D ISO', badge: 'CAD' },
+  { path: '/polar-graph-paper/', tag: 'POLAR 15°', badge: 'Math' },
+  { path: '/dot-grid-paper/', tag: 'DOT 5MM', badge: 'Journal' },
+  { path: '/hexagonal-graph-paper/', tag: 'HEX GRID', badge: 'RPG / Chem' },
+  { path: '/floor-plan-graph-paper/', tag: 'SCALE 1:50', badge: 'Tiled PDF' },
+];
+
+const featuredSwatches = featuredPaths
+  .map((entry) => {
+    const spec = TOOL_PAGES_BY_PATH.get(entry.path);
+    return spec && spec.published ? { ...entry, spec } : null;
+  })
+  .filter((item): item is { path: string; tag: string; badge: string; spec: ToolPageSpec } => Boolean(item));
+---
+
+<BaseLayout
+  title={page.title}
+  description={page.description}
+  canonicalPath={page.path}
+  imagePath={`/previews/${page.previewKey}.png`}
+  imageAlt={page.imageAlt}
+  isToolPage={true}
+  pageSpec={page}
+>
+  <section class="korab-hero no-print">
+    <div class="korab-hero-grid">
+      <div class="korab-hero-copy">
+        <div class="korab-eyebrow-row">
+          <div class="korab-dot-patch" aria-hidden="true">
+            <span class="korab-dot-patch-square"></span>
+          </div>
+          <span class="korab-eyebrow">Archival Vector Drafting · 32 Exact-Scale Tools</span>
+        </div>
+
+        <h1 class="korab-poster-title">
+          <span class="korab-line-1">Free Printable</span>
+          <span class="korab-line-2">
+            <svg class="korab-seal-hero" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path
+                d="M32 6 L37 22 L53 16 L43 30 L58 38 L41 41 L46 57 L32 46 L18 57 L23 41 L6 38 L21 30 L11 16 L27 22 Z"
+                fill="#B63B3B"
+              />
+              <circle cx="32" cy="32" r="7" fill="#F4EDE2" />
+            </svg>
+            <span>Graph Paper</span>
+          </span>
+          <span class="sr-only">Generator (Exact-Scale PDF)</span>
+        </h1>
+
+        <p class="korab-subtitle">{page.description}</p>
+
+        <div class="korab-hero-actions">
+          <a href="#paper-studio-root" class="btn btn-primary">
+            Start Generating &darr;
+          </a>
+          <a href="/virtual-graph-paper/" class="btn btn-secondary">
+            Open Virtual Canvas &rarr;
+          </a>
+        </div>
+      </div>
+
+      <div class="korab-poster-art" aria-hidden="true">
+        <div class="poster-dot-block"></div>
+        <svg class="poster-compass-svg" viewBox="0 0 320 220" fill="none">
+          <circle cx="210" cy="115" r="88" stroke="#1D2B36" stroke-width="1.35" />
+          <circle cx="210" cy="115" r="108" stroke="rgba(29, 43, 54, 0.24)" stroke-width="1" stroke-dasharray="3 7" />
+          <line x1="18" y1="115" x2="306" y2="115" stroke="rgba(29, 43, 54, 0.22)" stroke-width="1" />
+          <line x1="210" y1="14" x2="210" y2="212" stroke="rgba(29, 43, 54, 0.22)" stroke-width="1" />
+          <rect x="94" y="42" width="10" height="10" fill="#B63B3B" />
+          <g transform="translate(248 28) scale(0.58)">
+            <path
+              d="M32 6 L37 22 L53 16 L43 30 L58 38 L41 41 L46 57 L32 46 L18 57 L23 41 L6 38 L21 30 L11 16 L27 22 Z"
+              fill="#B63B3B"
+            />
+            <circle cx="32" cy="32" r="7" fill="#F4EDE2" />
+          </g>
+        </svg>
+        <div class="korab-specs" aria-label="Precision specifications">
+          <div class="korab-spec-item">
+            <span class="korab-spec-val">72 pt = 1&Prime;</span>
+            <span class="korab-spec-label">Vector PDF</span>
+          </div>
+          <div class="korab-spec-item">
+            <span class="korab-spec-val">&plusmn;0.5 mm</span>
+            <span class="korab-spec-label">X/Y Calibrated</span>
+          </div>
+          <div class="korab-spec-item">
+            <span class="korab-spec-val">100% Local</span>
+            <span class="korab-spec-label">Zero Uploads</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <PaperGenerator page={page} />
+
+  <section class="swatch-section no-print" aria-label="Featured printable paper specimens">
+    <div class="section-head">
+      <div>
+        <span class="section-kicker">CURATED PAPER SPECIMENS · 01 — 08</span>
+        <h2>Signature Drafting &amp; Grid Sheets</h2>
+      </div>
+      <a href="/virtual-graph-paper/" class="btn btn-secondary btn-sm">
+        Open Interactive Canvas &rarr;
+      </a>
+    </div>
+
+    <div class="swatch-grid">
+      {featuredSwatches.map(({ spec, tag, badge }, idx) => (
+        <a href={spec.path} class="swatch-card">
+          <div class="swatch-stage">
+            <span class="swatch-num">{String(idx + 1).padStart(2, '0')}</span>
+            <span class="swatch-badge">{badge}</span>
+            <img
+              src={`/previews/${spec.previewKey}.png`}
+              alt={spec.imageAlt}
+              width={spec.defaultConfig.orientation === 'landscape' ? 388 : 300}
+              height={spec.defaultConfig.orientation === 'landscape' ? 300 : 388}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div class="swatch-meta">
+            <span class="swatch-tag">{tag}</span>
+            <strong>{spec.shortName}</strong>
+            <span class="swatch-arrow" aria-hidden="true">&rarr;</span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="related-section no-print" aria-label="Complete printable paper directory">
+    <div class="section-head">
+      <div>
+        <span class="section-kicker">ARCHITECTURAL LEDGER · 32 TOOLS</span>
+        <h2>Complete Printable Paper &amp; Canvas Index</h2>
+      </div>
+      <div class="ledger-search-wrap">
+        <svg class="ledger-search-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.8" />
+          <line x1="10.7" y1="10.7" x2="14" y2="14" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          id="ledger-filter-input"
+          class="ledger-search-input"
+          placeholder="Filter templates (e.g. 5mm, dot, music, A4)..."
+          aria-label="Filter printable paper templates"
+          autocomplete="off"
+        />
+        <span class="ledger-filter-count" id="ledger-filter-count">32</span>
+      </div>
+    </div>
+    <div class="ledger-grid" id="ledger-grid">
+      {NAV_GROUPS.map((group, idx) => {
+        const items = group.paths
+          .map((p) => TOOL_PAGES_BY_PATH.get(p))
+          .filter((p): p is ToolPageSpec => Boolean(p && p.published));
+        const num = String(idx + 1).padStart(2, '0');
+        return (
+          <div class="ledger-col" data-ledger-group={group.label.toLowerCase()}>
+            <div class="ledger-head">
+              <span class="ledger-idx">{num}</span>
+              <h3 class="ledger-title">{group.label}</h3>
+            </div>
+            <ul class="specimen-list">
+              {items.map((item) => (
+                <li data-ledger-item={`${item.shortName} ${item.h1} ${item.path} ${group.label}`.toLowerCase()}>
+                  <a href={item.path}>{item.shortName}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+    <p class="ledger-empty-msg" id="ledger-empty-msg" style="display:none;">
+      No matching paper templates. Try <code>5mm</code>, <code>1/4</code>, <code>dot</code>, <code>isometric</code>, or <code>music</code>.
+    </p>
+  </section>
+
+  <PageInfoSections page={page} />
+</BaseLayout>

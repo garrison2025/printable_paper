@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Privacy Policy | GridSheet Studio"
+  description="GridSheet Studio privacy policy explaining local browser processing, IndexedDB and localStorage usage, and zero-upload PDF generation."
+  canonicalPath="/privacy/"
+>
+  <article class="card monograph-prose">
+    <div class="monograph-head">
+      <span class="monograph-kicker">COMPLIANCE · PRIVACY</span>
+      <h1>Privacy Policy</h1>
+      <p class="monograph-meta">Effective Date: December 30, 2026</p>
+    </div>
+    <h2>1. Local-First Processing</h2>
+    <p>
+      All printable PDFs, SVG previews, calibration calculations, and Virtual Graph Paper canvas drawings are generated locally inside your web browser. We do not upload, store, or transmit your sketches, PDF files, or printer calibration profiles to our servers.
+    </p>
+    <h2>2. Browser Storage (IndexedDB &amp; localStorage)</h2>
+    <ul>
+      <li><strong>IndexedDB:</strong> Used strictly on your device to save and restore multi-project sketches created in <a href="/virtual-graph-paper/">Virtual Graph Paper</a>.</li>
+      <li><strong>localStorage:</strong> Used strictly on your device to remember named printer X/Y calibration profiles and default paper/unit preferences.</li>
+      <li><strong>URL Hash Sharing:</strong> When you click "Copy Share Link", configuration parameters are encoded in the URL fragment (<code>#...</code>), which is never sent to web servers in HTTP requests.</li>
+    </ul>
+    <p>You can clear all stored sketches and calibration profiles at any time through your browser settings or the in-app Reset / Delete controls.</p>
+    <h2>3. Analytics &amp; Advertising</h2>
+    <p>
+      In production, GridSheet Studio may use privacy-respecting web analytics (such as Cloudflare Web Analytics) and display advertising to keep the tools free. No personal account data is collected.
+    </p>
+    <h2>4. Contact</h2>
+    <p>
+      Questions about this privacy policy can be submitted via our <a href="/contact/">Contact page</a>.
+    </p>
+  </article>
+</BaseLayout>

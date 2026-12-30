@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PaperGenerator from '../components/PaperGenerator.astro';
+import CalibrationStudio from '../components/CalibrationStudio.astro';
+import VirtualCanvasStudio from '../components/VirtualCanvasStudio.astro';
+import PageInfoSections from '../components/PageInfoSections.astro';
+import { PUBLISHED_TOOL_PAGES, type ToolPageSpec } from '../data/pages';
+
+export function getStaticPaths() {
+  return PUBLISHED_TOOL_PAGES.filter((p) => p.path !== '/').map((page) => ({
+    params: { slug: page.path.replace(/^\/|\/$/g, '') },
+    props: { page },
+  }));
+}
+
+interface Props {
+  page: ToolPageSpec;
+}
+
+const { page } = Astro.props;
+---
+
+<BaseLayout
+  title={page.title}
+  description={page.description}
+  canonicalPath={page.path}
+  imagePath={`/previews/${page.previewKey}.png`}
+  imageAlt={page.imageAlt}
+  isToolPage={true}
+  pageSpec={page}
+>
+  <section class="page-intro no-print">
+    <h1>{page.h1}</h1>
+    <p>{page.description}</p>
+  </section>
+
+  {page.kind === 'virtual-canvas' ? (
+    <VirtualCanvasStudio page={page} />
+  ) : page.kind === 'calibration' ? (
+    <CalibrationStudio page={page} />
+  ) : (
+    <PaperGenerator page={page} />
+  )}
+
+  <PageInfoSections page={page} />
+</BaseLayout>

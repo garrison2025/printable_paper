@@ -1,0 +1,1328 @@
+---
+import type { ToolPageSpec } from '../data/pages';
+
+interface Props {
+  page: ToolPageSpec;
+}
+
+const { page } = Astro.props;
+---
+
+<div class="canvas-shell" id="virtual-canvas-root" data-page-title={page.shortName}>
+  <div class="canvas-toolbar no-print" role="toolbar" aria-label="Virtual graph paper tools">
+    <div class="canvas-tool-group">
+      <button type="button" class="cv-tool-btn active" data-tool="fill" title="Cell Fill (F)">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <rect x="2" y="2" width="5" height="5" fill="currentColor" />
+          <rect x="9" y="2" width="5" height="5" />
+          <rect x="2" y="9" width="5" height="5" />
+          <rect x="9" y="9" width="5" height="5" />
+        </svg>
+        <span>Cell Fill</span>
+        <kbd>F</kbd>
+      </button>
+      <button type="button" class="cv-tool-btn" data-tool="line" title="Snap Line (L)">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <line x1="3" y1="13" x2="13" y2="3" />
+          <circle cx="3" cy="13" r="1.5" fill="currentColor" />
+          <circle cx="13" cy="3" r="1.5" fill="currentColor" />
+        </svg>
+        <span>Snap Line</span>
+        <kbd>L</kbd>
+      </button>
+      <button type="button" class="cv-tool-btn" data-tool="pen" title="Freehand Pen (P)">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M2.5 13.5l2.6-.7 7.6-7.6-1.9-1.9-7.6 7.6-.7 2.6z" />
+        </svg>
+        <span>Freehand</span>
+        <kbd>P</kbd>
+      </button>
+      <button type="button" class="cv-tool-btn" data-tool="erase" title="Eraser (E)">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6.5 13h7M3 9.5l5.5-5.5 4.5 4.5-4.5 4.5H5.5L3 9.5z" />
+        </svg>
+        <span>Eraser</span>
+        <kbd>E</kbd>
+      </button>
+    </div>
+
+    <div class="canvas-tool-group">
+      <button type="button" class="cv-ghost-btn" id="btn-touch-mode" data-mode="draw">
+        Mode: Draw
+      </button>
+      <button type="button" class="cv-ghost-btn" id="btn-undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button type="button" class="cv-ghost-btn" id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
+      <button type="button" class="cv-ghost-btn cv-ghost-danger" id="btn-clear-canvas">Clear</button>
+    </div>
+
+    <div class="canvas-tool-group">
+      <div class="cv-ink-swatches" role="group" aria-label="Quick ink colors">
+        <button type="button" class="cv-ink-dot active" data-cv-ink="#1D5B9B" style="--dot-bg:#1D5B9B;" title="Drafting Blue" aria-label="Drafting Blue"></button>
+        <button type="button" class="cv-ink-dot" data-cv-ink="#B63B3B" style="--dot-bg:#B63B3B;" title="Korab Crimson" aria-label="Korab Crimson"></button>
+        <button type="button" class="cv-ink-dot" data-cv-ink="#1F6B4E" style="--dot-bg:#1F6B4E;" title="Architectural Green" aria-label="Architectural Green"></button>
+        <button type="button" class="cv-ink-dot" data-cv-ink="#1D2B36" style="--dot-bg:#1D2B36;" title="Slate Ink" aria-label="Slate Ink"></button>
+        <button type="button" class="cv-ink-dot" data-cv-ink="#C26A18" style="--dot-bg:#C26A18;" title="Amber Ochre" aria-label="Amber Ochre"></button>
+      </div>
+      <label class="inline-ctl" title="Custom Ink Color">
+        <input id="cv-color" type="color" value="#1D5B9B" />
+      </label>
+      <label class="inline-ctl">
+        <span>Weight</span>
+        <select id="cv-width">
+          <option value="2">Thin</option>
+          <option value="3" selected>Medium</option>
+          <option value="5">Bold</option>
+        </select>
+      </label>
+      <label class="cv-toggle-pill">
+        <input id="cv-axes" type="checkbox" checked />
+        <span>XY Axes</span>
+      </label>
+      <label class="cv-toggle-pill">
+        <input id="cv-nums" type="checkbox" checked />
+        <span>Numbers</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="canvas-main-grid">
+    <aside class="controls-panel no-print" aria-label="Project storage and export">
+      <div class="control-group">
+        <p class="control-group-title">Active Project (IndexedDB Auto-Save)</p>
+        <div class="field">
+          <label for="cv-project-name">Project Name</label>
+          <input id="cv-project-name" type="text" value="Grid Sketch 1" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="cv-cols">Grid Columns</label>
+            <input id="cv-cols" type="number" min="10" max="80" value="36" />
+          </div>
+          <div class="field">
+            <label for="cv-rows">Grid Rows</label>
+            <input id="cv-rows" type="number" min="10" max="80" value="24" />
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-new-project">New Project</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-zoom-in">Zoom +</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-zoom-out">Zoom −</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-zoom-reset" title="Fit grid to viewport">Fit</button>
+        </div>
+        <span id="cv-save-status" class="cv-save-badge">Saved locally in IndexedDB</span>
+      </div>
+
+      <div class="control-group">
+        <p class="control-group-title">Saved Projects</p>
+        <div id="cv-project-list" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow:auto;"></div>
+      </div>
+
+      <div class="control-group">
+        <p class="control-group-title">Export &amp; Share</p>
+        <div class="field">
+          <label for="cv-export-paper">PDF Sheet Size</label>
+          <select id="cv-export-paper">
+            <option value="letter">US Letter (Landscape)</option>
+            <option value="a4">A4 (Landscape)</option>
+          </select>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" class="btn btn-primary" id="btn-export-pdf">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 2.5v8m0 0l-3-3m3 3l3-3M2.5 13h11" />
+            </svg>
+            Export Vector PDF
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-export-png">Export High-DPI PNG</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-json">Export JSON</button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              Import JSON
+              <input id="cv-import-json" type="file" accept="application/json" style="display:none;" />
+            </label>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-hash">Share Link</button>
+          </div>
+          <span id="cv-share-msg" style="font-size:0.78rem; color:var(--brand-accent); min-height:1em;"></span>
+        </div>
+      </div>
+    </aside>
+
+    <section class="canvas-stage-panel" aria-label="Interactive drawing grid">
+      <div class="canvas-viewport" id="cv-viewport">
+        <canvas id="virtual-grid-canvas" width="900" height="600"></canvas>
+      </div>
+      <div class="canvas-statusbar no-print tabular">
+        <span id="cv-cursor-coords">Grid: (0, 0)</span>
+        <span id="cv-zoom-label">Zoom: 100%</span>
+        <span id="cv-history-label">Undo: 0 / 30</span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<style>
+  .canvas-shell {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    border: 1.5px solid var(--ink-primary);
+    border-radius: var(--radius-sm);
+    box-shadow: 8px 8px 0 rgba(29, 43, 54, 0.08);
+    overflow: clip;
+    animation: korabRise 480ms var(--ease-out-expo) both;
+  }
+  .canvas-toolbar {
+    background: var(--ink-primary);
+    color: var(--bg-canvas);
+    border-bottom: 1.5px solid var(--ink-primary);
+    padding: 11px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+  }
+  .canvas-tool-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .cv-tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(244, 237, 226, 0.22);
+    background: rgba(244, 237, 226, 0.07);
+    color: rgba(244, 237, 226, 0.88);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms var(--ease-out-expo);
+  }
+  .cv-tool-btn:hover {
+    background: rgba(244, 237, 226, 0.16);
+    border-color: rgba(244, 237, 226, 0.44);
+    color: #ffffff;
+  }
+  .cv-tool-btn.active {
+    background: var(--brand-accent);
+    border-color: var(--brand-accent);
+    color: #ffffff;
+    box-shadow: 0 3px 10px -2px rgba(182, 59, 59, 0.5);
+  }
+  .cv-tool-btn kbd {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.24);
+    color: rgba(244, 237, 226, 0.85);
+  }
+  .cv-ghost-btn {
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(244, 237, 226, 0.2);
+    background: transparent;
+    color: rgba(244, 237, 226, 0.85);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  .cv-ghost-btn:hover {
+    background: rgba(244, 237, 226, 0.12);
+    border-color: rgba(244, 237, 226, 0.4);
+    color: #ffffff;
+  }
+  .cv-ghost-btn.is-active {
+    background: var(--brand-accent);
+    border-color: var(--brand-accent);
+    color: #ffffff;
+    box-shadow: 0 3px 10px -2px rgba(182, 59, 59, 0.5);
+  }
+  .cv-ghost-danger:hover {
+    background: rgba(182, 59, 59, 0.28);
+    border-color: rgba(230, 122, 122, 0.6);
+    color: #ffdada;
+  }
+  .cv-ink-swatches {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px;
+    background: rgba(244, 237, 226, 0.08);
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(244, 237, 226, 0.16);
+  }
+  .cv-ink-dot {
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    background: var(--dot-bg);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 150ms var(--ease-out-expo), border-color 150ms ease;
+  }
+  .cv-ink-dot:hover {
+    transform: scale(1.18);
+  }
+  .cv-ink-dot.active {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 2px rgba(182, 59, 59, 0.75);
+    transform: scale(1.12);
+  }
+  .inline-ctl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: rgba(244, 237, 226, 0.78);
+  }
+  .inline-ctl input[type='color'] {
+    width: 30px;
+    height: 28px;
+    padding: 2px;
+    border: 1px solid rgba(244, 237, 226, 0.3);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .inline-ctl select {
+    min-height: 28px;
+    padding: 2px 8px;
+    border: 1px solid rgba(244, 237, 226, 0.28);
+    border-radius: 4px;
+    background-color: #273947;
+    color: #ffffff;
+    color-scheme: dark;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .inline-ctl select option {
+    color: var(--ink-primary);
+    background: var(--bg-surface);
+  }
+  .cv-toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    color: rgba(244, 237, 226, 0.86);
+    cursor: pointer;
+    user-select: none;
+  }
+  .cv-toggle-pill input {
+    accent-color: var(--brand-accent);
+  }
+  .canvas-main-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    align-items: stretch;
+  }
+  @media (min-width: 980px) {
+    .canvas-main-grid {
+      grid-template-columns: 318px minmax(0, 1fr);
+    }
+    .canvas-main-grid .controls-panel {
+      border-bottom: none;
+      border-right: 1.5px solid var(--ink-primary);
+    }
+  }
+  .cv-save-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--brand-green);
+    background: rgba(31, 107, 78, 0.08);
+    border: 1px solid rgba(31, 107, 78, 0.22);
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+  }
+  .canvas-stage-panel {
+    background: var(--bg-stage);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .canvas-viewport {
+    position: relative;
+    width: 100%;
+    height: 556px;
+    background: #ffffff;
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    box-shadow: 0 12px 28px -12px rgba(29, 43, 54, 0.24);
+    overflow: hidden;
+    touch-action: none;
+  }
+  #virtual-grid-canvas {
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+  .canvas-statusbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--ink-secondary);
+  }
+  @media (max-width: 560px) {
+    .canvas-toolbar {
+      padding: 10px 12px;
+    }
+    .canvas-stage-panel {
+      padding: 10px;
+    }
+    .canvas-viewport {
+      height: min(440px, 58vh);
+    }
+  }
+</style>
+
+<script>
+  import {
+    createBlankCanvasProject,
+    decodeCanvasFromHash,
+    deleteCanvasProject,
+    encodeCanvasToHash,
+    listCanvasProjects,
+    saveCanvasProject,
+    type CanvasDocument,
+  } from '../lib/canvas-db';
+  import { detectRegionalDefaults, getActivePrinterProfile } from '../lib/calibration';
+  import { triggerBlobDownload } from '../lib/download';
+
+  const emitToast = (title: string, detail?: string) => {
+    window.dispatchEvent(new CustomEvent('korab:toast', { detail: { title, detail } }));
+  };
+
+  const canvas = document.getElementById('virtual-grid-canvas') as HTMLCanvasElement | null;
+  const viewport = document.getElementById('cv-viewport') as HTMLDivElement | null;
+
+  if (canvas && viewport) {
+    const ctx = canvas.getContext('2d')!;
+    type Tool = 'fill' | 'line' | 'pen' | 'erase';
+    let tool: Tool = 'fill';
+    let touchMode: 'draw' | 'pan' = 'draw';
+    let activeColor = '#1D5B9B';
+    let strokeWidth = 3;
+    let zoom = 1;
+    let panX = 24;
+    let panY = 24;
+    let userAdjustedView = false;
+    const baseCellPx = 24;
+    const MIN_ZOOM = 0.32;
+    const MAX_ZOOM = 2.5;
+
+    let doc: CanvasDocument =
+      decodeCanvasFromHash(window.location.hash) || createBlankCanvasProject('Grid Sketch 1');
+    let projects: CanvasDocument[] = [];
+
+    // 30-step Undo/Redo history stack
+    const MAX_HISTORY = 30;
+    let undoStack: string[] = [];
+    let redoStack: string[] = [];
+
+    const snapshot = () =>
+      JSON.stringify({
+        filledCells: doc.filledCells,
+        lines: doc.lines,
+        strokes: doc.strokes,
+      });
+
+    const pushHistory = () => {
+      undoStack.push(snapshot());
+      if (undoStack.length > MAX_HISTORY) undoStack.shift();
+      redoStack = [];
+      updateStatus();
+    };
+
+    const applySnapshot = (json: string) => {
+      const parsed = JSON.parse(json);
+      doc.filledCells = parsed.filledCells || {};
+      doc.lines = parsed.lines || [];
+      doc.strokes = parsed.strokes || [];
+    };
+
+    let isPointerDown = false;
+    let fillDragMode: 'paint' | 'clear' = 'paint';
+    let pointerStartSnapshot: string | null = null;
+    let dragStartGrid: { x: number; y: number } | null = null;
+    let dragCurrGrid: { x: number; y: number } | null = null;
+    let activeStroke: { points: { x: number; y: number }[]; color: string; width: number } | null = null;
+    let lastPanClient: { x: number; y: number } | null = null;
+    const activePointers = new Map<number, { x: number; y: number }>();
+    let lastPinchDist: number | null = null;
+    let saveDebounceTimer: number | undefined;
+
+    const exportPaperEl = document.getElementById('cv-export-paper') as HTMLSelectElement | null;
+    if (exportPaperEl) {
+      exportPaperEl.value = detectRegionalDefaults().defaultPaperSize === 'a4' ? 'a4' : 'letter';
+    }
+
+    const statusSave = document.getElementById('cv-save-status');
+    const statusCoords = document.getElementById('cv-cursor-coords');
+    const statusZoom = document.getElementById('cv-zoom-label');
+    const statusHist = document.getElementById('cv-history-label');
+    const shareMsg = document.getElementById('cv-share-msg');
+    const nameInput = document.getElementById('cv-project-name') as HTMLInputElement | null;
+    const colsInput = document.getElementById('cv-cols') as HTMLInputElement | null;
+    const rowsInput = document.getElementById('cv-rows') as HTMLInputElement | null;
+    const axesInput = document.getElementById('cv-axes') as HTMLInputElement | null;
+    const numsInput = document.getElementById('cv-nums') as HTMLInputElement | null;
+    const projListEl = document.getElementById('cv-project-list');
+
+    const persistNow = async () => {
+      await saveCanvasProject(doc);
+      if (statusSave) statusSave.textContent = `Saved locally (${new Date().toLocaleTimeString()})`;
+      projects = await listCanvasProjects();
+      renderProjectList();
+    };
+
+    const syncControlsFromDoc = () => {
+      if (nameInput) nameInput.value = doc.name;
+      if (colsInput) colsInput.value = String(doc.cols);
+      if (rowsInput) rowsInput.value = String(doc.rows);
+      if (axesInput) axesInput.checked = doc.showAxes;
+      if (numsInput) numsInput.checked = doc.showNumbers;
+    };
+
+    const renderProjectList = () => {
+      if (!projListEl) return;
+      projListEl.innerHTML = '';
+      for (const item of projects) {
+        const row = document.createElement('div');
+        row.style.cssText =
+          'display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; border:1px solid var(--border-hairline); border-radius:6px; background:var(--bg-canvas);';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.cssText =
+          'border:none; background:transparent; text-align:left; font-size:0.82rem; font-weight:600; color:var(--brand-primary); cursor:pointer; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+        btn.textContent = item.id === doc.id ? `● ${item.name}` : item.name;
+        btn.addEventListener('click', () => {
+          doc = structuredClone(item);
+          undoStack = [];
+          redoStack = [];
+          syncControlsFromDoc();
+          fitGridToViewport();
+          draw();
+          renderProjectList();
+        });
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'chip-btn';
+        del.textContent = '×';
+        del.title = 'Delete project';
+        del.addEventListener('click', async () => {
+          await deleteCanvasProject(item.id);
+          projects = await listCanvasProjects();
+          if (item.id === doc.id) {
+            undoStack = [];
+            redoStack = [];
+            if (projects.length > 0) {
+              doc = structuredClone(projects[0]);
+            } else {
+              doc = createBlankCanvasProject('Grid Sketch 1');
+              await saveCanvasProject(doc);
+              projects = await listCanvasProjects();
+            }
+            syncControlsFromDoc();
+            fitGridToViewport();
+            draw();
+          }
+          renderProjectList();
+        });
+        row.appendChild(btn);
+        row.appendChild(del);
+        projListEl.appendChild(row);
+      }
+    };
+
+    const fitGridToViewport = () => {
+      const rect = viewport.getBoundingClientRect();
+      if (rect.width < 100 || rect.height < 100) return;
+      const pad = rect.width < 520 ? 12 : 20;
+      const availW = Math.max(120, rect.width - pad * 2);
+      const availH = Math.max(120, rect.height - pad * 2);
+      const fitZoom = Math.min(
+        1,
+        Math.max(
+          MIN_ZOOM,
+          Math.min(availW / (doc.cols * baseCellPx), availH / (doc.rows * baseCellPx))
+        )
+      );
+      zoom = Number(fitZoom.toFixed(2));
+      const gridW = doc.cols * baseCellPx * zoom;
+      const gridH = doc.rows * baseCellPx * zoom;
+      panX = Math.round((rect.width - gridW) / 2);
+      panY = Math.round((rect.height - gridH) / 2);
+      userAdjustedView = false;
+    };
+
+    const resizeCanvas = () => {
+      const rect = viewport.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(300, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!userAdjustedView) fitGridToViewport();
+      draw();
+    };
+
+    const clientToGrid = (clientX: number, clientY: number) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (clientX - rect.left - panX) / (baseCellPx * zoom);
+      const y = (clientY - rect.top - panY) / (baseCellPx * zoom);
+      return { x, y };
+    };
+
+    const updateStatus = (gx?: number, gy?: number) => {
+      if (statusCoords && gx !== undefined && gy !== undefined) {
+        statusCoords.textContent = `Grid: (${Math.floor(gx)}, ${Math.floor(gy)})`;
+      }
+      if (statusZoom) statusZoom.textContent = `Zoom: ${Math.round(zoom * 100)}%`;
+      if (statusHist) statusHist.textContent = `Undo: ${undoStack.length} / ${MAX_HISTORY}`;
+    };
+
+    const draw = () => {
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      const cell = baseCellPx * zoom;
+      const gridW = doc.cols * cell;
+      const gridH = doc.rows * cell;
+
+      // White paper sheet background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(panX, panY, gridW, gridH);
+
+      // 1. Filled cells
+      for (const [key, color] of Object.entries(doc.filledCells)) {
+        const [c, r] = key.split(',').map(Number);
+        if (c >= 0 && c < doc.cols && r >= 0 && r < doc.rows) {
+          ctx.fillStyle = color;
+          ctx.fillRect(panX + c * cell, panY + r * cell, cell, cell);
+        }
+      }
+
+      // 2. Grid lines
+      for (let c = 0; c <= doc.cols; c++) {
+        const x = panX + c * cell;
+        const isMajor = c % 5 === 0 || c === doc.cols;
+        ctx.strokeStyle = isMajor ? '#94A3B8' : '#E2E8F0';
+        ctx.lineWidth = isMajor ? 1.1 : 0.7;
+        ctx.beginPath();
+        ctx.moveTo(x, panY);
+        ctx.lineTo(x, panY + gridH);
+        ctx.stroke();
+      }
+      for (let r = 0; r <= doc.rows; r++) {
+        const y = panY + r * cell;
+        const isMajor = r % 5 === 0 || r === doc.rows;
+        ctx.strokeStyle = isMajor ? '#94A3B8' : '#E2E8F0';
+        ctx.lineWidth = isMajor ? 1.1 : 0.7;
+        ctx.beginPath();
+        ctx.moveTo(panX, y);
+        ctx.lineTo(panX + gridW, y);
+        ctx.stroke();
+      }
+
+      // 3. Axes & Numbers
+      if (doc.showAxes) {
+        const midC = Math.floor(doc.cols / 2);
+        const midR = Math.floor(doc.rows / 2);
+        ctx.strokeStyle = '#12202E';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(panX + midC * cell, panY);
+        ctx.lineTo(panX + midC * cell, panY + gridH);
+        ctx.moveTo(panX, panY + midR * cell);
+        ctx.lineTo(panX + gridW, panY + midR * cell);
+        ctx.stroke();
+
+        if (doc.showNumbers) {
+          const labelStep = cell < 14 ? 4 : 2;
+          ctx.fillStyle = '#334155';
+          ctx.font = cell < 14 ? '10px ui-monospace, monospace' : '11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          for (let c = 0; c <= doc.cols; c += labelStep) {
+            const val = c - midC;
+            if (val !== 0) {
+              ctx.fillText(String(val), panX + c * cell, panY + midR * cell + 13);
+            }
+          }
+          ctx.textAlign = 'right';
+          for (let r = 0; r <= doc.rows; r += labelStep) {
+            const val = midR - r;
+            if (val !== 0) {
+              ctx.fillText(String(val), panX + midC * cell - 5, panY + r * cell + 4);
+            }
+          }
+        }
+      }
+
+      // 4. Snapped lines
+      ctx.lineCap = 'round';
+      for (const ln of doc.lines) {
+        ctx.strokeStyle = ln.color;
+        ctx.lineWidth = ln.width;
+        ctx.beginPath();
+        ctx.moveTo(panX + ln.x1 * cell, panY + ln.y1 * cell);
+        ctx.lineTo(panX + ln.x2 * cell, panY + ln.y2 * cell);
+        ctx.stroke();
+      }
+
+      // Live snap-line preview
+      if (tool === 'line' && dragStartGrid && dragCurrGrid) {
+        ctx.strokeStyle = activeColor;
+        ctx.lineWidth = strokeWidth;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(panX + Math.round(dragStartGrid.x) * cell, panY + Math.round(dragStartGrid.y) * cell);
+        ctx.lineTo(panX + Math.round(dragCurrGrid.x) * cell, panY + Math.round(dragCurrGrid.y) * cell);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 5. Freehand strokes
+      const allStrokes = activeStroke ? [...doc.strokes, activeStroke] : doc.strokes;
+      for (const st of allStrokes) {
+        if (st.points.length < 2) continue;
+        ctx.strokeStyle = st.color;
+        ctx.lineWidth = st.width;
+        ctx.beginPath();
+        ctx.moveTo(panX + st.points[0].x * cell, panY + st.points[0].y * cell);
+        for (let i = 1; i < st.points.length; i++) {
+          ctx.lineTo(panX + st.points[i].x * cell, panY + st.points[i].y * cell);
+        }
+        ctx.stroke();
+      }
+
+      updateStatus();
+    };
+
+    const clampGridSnap = (gx: number, gy: number) => ({
+      x: Math.max(0, Math.min(doc.cols, Math.round(gx))),
+      y: Math.max(0, Math.min(doc.rows, Math.round(gy))),
+    });
+
+    const distToSegment = (
+      px: number,
+      py: number,
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number
+    ) => {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    };
+
+    const eraseAt = (gx: number, gy: number) => {
+      const c = Math.floor(gx);
+      const r = Math.floor(gy);
+      delete doc.filledCells[`${c},${r}`];
+      doc.lines = doc.lines.filter(
+        (ln) => distToSegment(gx, gy, ln.x1, ln.y1, ln.x2, ln.y2) > 0.55
+      );
+      doc.strokes = doc.strokes.filter(
+        (st) => !st.points.some((pt) => Math.hypot(pt.x - gx, pt.y - gy) < 0.75)
+      );
+    };
+
+    const clampGridPoint = (gx: number, gy: number) => ({
+      x: Math.round(Math.max(0, Math.min(doc.cols, gx)) * 100) / 100,
+      y: Math.round(Math.max(0, Math.min(doc.rows, gy)) * 100) / 100,
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2 && touchMode === 'pan') {
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        return;
+      }
+      isPointerDown = true;
+      if (touchMode === 'pan') {
+        lastPanClient = { x: e.clientX, y: e.clientY };
+        return;
+      }
+      const g = clientToGrid(e.clientX, e.clientY);
+      pointerStartSnapshot = snapshot();
+      if (tool === 'fill') {
+        const c = Math.floor(g.x);
+        const r = Math.floor(g.y);
+        if (c >= 0 && c < doc.cols && r >= 0 && r < doc.rows) {
+          const key = `${c},${r}`;
+          if ((doc.filledCells[key] || '').toLowerCase() === activeColor.toLowerCase()) {
+            fillDragMode = 'clear';
+            delete doc.filledCells[key];
+          } else {
+            fillDragMode = 'paint';
+            doc.filledCells[key] = activeColor;
+          }
+          draw();
+        }
+      } else if (tool === 'erase') {
+        eraseAt(g.x, g.y);
+        draw();
+      } else if (tool === 'line') {
+        dragStartGrid = clampGridSnap(g.x, g.y);
+        dragCurrGrid = { ...dragStartGrid };
+      } else if (tool === 'pen') {
+        activeStroke = { points: [clampGridPoint(g.x, g.y)], color: activeColor, width: strokeWidth };
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (activePointers.size === 2 && touchMode === 'pan') {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (lastPinchDist && dist > 10) {
+          const factor = dist / lastPinchDist;
+          zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * factor));
+          userAdjustedView = true;
+          draw();
+        }
+        lastPinchDist = dist;
+        return;
+      }
+      const g = clientToGrid(e.clientX, e.clientY);
+      updateStatus(g.x, g.y);
+      if (!isPointerDown) return;
+      if (touchMode === 'pan' && lastPanClient) {
+        panX += e.clientX - lastPanClient.x;
+        panY += e.clientY - lastPanClient.y;
+        lastPanClient = { x: e.clientX, y: e.clientY };
+        userAdjustedView = true;
+        draw();
+        return;
+      }
+      if (tool === 'fill') {
+        const c = Math.floor(g.x);
+        const r = Math.floor(g.y);
+        if (c >= 0 && c < doc.cols && r >= 0 && r < doc.rows) {
+          const key = `${c},${r}`;
+          if (fillDragMode === 'clear') delete doc.filledCells[key];
+          else doc.filledCells[key] = activeColor;
+          draw();
+        }
+      } else if (tool === 'erase') {
+        eraseAt(g.x, g.y);
+        draw();
+      } else if (tool === 'line' && dragStartGrid) {
+        dragCurrGrid = clampGridSnap(g.x, g.y);
+        draw();
+      } else if (tool === 'pen' && activeStroke) {
+        activeStroke.points.push(clampGridPoint(g.x, g.y));
+        draw();
+      }
+    });
+
+    const finishPointer = (e?: PointerEvent) => {
+      if (e) activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = null;
+      if (!isPointerDown) return;
+      isPointerDown = false;
+      lastPanClient = null;
+      if (tool === 'line' && dragStartGrid && dragCurrGrid) {
+        if (dragStartGrid.x !== dragCurrGrid.x || dragStartGrid.y !== dragCurrGrid.y) {
+          doc.lines.push({
+            x1: dragStartGrid.x,
+            y1: dragStartGrid.y,
+            x2: dragCurrGrid.x,
+            y2: dragCurrGrid.y,
+            color: activeColor,
+            width: strokeWidth,
+          });
+        }
+        dragStartGrid = null;
+        dragCurrGrid = null;
+      }
+      if (tool === 'pen' && activeStroke) {
+        if (activeStroke.points.length === 1) {
+          const p0 = activeStroke.points[0];
+          activeStroke.points.push({ x: p0.x + 0.08, y: p0.y + 0.08 });
+        }
+        if (activeStroke.points.length > 1) doc.strokes.push(activeStroke);
+        activeStroke = null;
+      }
+      // Only push to Undo stack when the drawing state actually changed
+      if (pointerStartSnapshot !== null) {
+        const after = snapshot();
+        if (after !== pointerStartSnapshot) {
+          undoStack.push(pointerStartSnapshot);
+          if (undoStack.length > MAX_HISTORY) undoStack.shift();
+          redoStack = [];
+          persistNow();
+        }
+        pointerStartSnapshot = null;
+      }
+      draw();
+    };
+
+    canvas.addEventListener('pointerup', finishPointer);
+    canvas.addEventListener('pointercancel', finishPointer);
+
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (!e.ctrlKey && !e.metaKey && touchMode !== 'pan') return;
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 1.12 : 0.89;
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * delta));
+        const ratio = nextZoom / zoom;
+        panX = mx - (mx - panX) * ratio;
+        panY = my - (my - panY) * ratio;
+        zoom = nextZoom;
+        userAdjustedView = true;
+        draw();
+      },
+      { passive: false }
+    );
+
+    // Tool buttons
+    document.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tool = (btn.dataset.tool || 'fill') as Tool;
+        touchMode = 'draw';
+        const modeBtn = document.getElementById('btn-touch-mode');
+        if (modeBtn) {
+          modeBtn.textContent = 'Mode: Draw';
+          modeBtn.classList.remove('is-active');
+          modeBtn.setAttribute('aria-pressed', 'false');
+        }
+        document.querySelectorAll('[data-tool]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        canvas.style.cursor = 'crosshair';
+      });
+    });
+
+    // Explicit Draw / Pan & Zoom touch toggle
+    const touchBtn = document.getElementById('btn-touch-mode');
+    touchBtn?.addEventListener('click', () => {
+      touchMode = touchMode === 'draw' ? 'pan' : 'draw';
+      const isPan = touchMode === 'pan';
+      touchBtn.textContent = isPan ? 'Mode: Pan & Zoom' : 'Mode: Draw';
+      touchBtn.classList.toggle('is-active', isPan);
+      touchBtn.setAttribute('aria-pressed', String(isPan));
+      canvas.style.cursor = isPan ? 'grab' : 'crosshair';
+    });
+
+    document.getElementById('btn-undo')?.addEventListener('click', () => {
+      const prev = undoStack.pop();
+      if (!prev) return;
+      redoStack.push(snapshot());
+      applySnapshot(prev);
+      draw();
+      persistNow();
+    });
+
+    document.getElementById('btn-redo')?.addEventListener('click', () => {
+      const next = redoStack.pop();
+      if (!next) return;
+      undoStack.push(snapshot());
+      applySnapshot(next);
+      draw();
+      persistNow();
+    });
+
+    document.getElementById('btn-clear-canvas')?.addEventListener('click', () => {
+      if (
+        Object.keys(doc.filledCells).length === 0 &&
+        doc.lines.length === 0 &&
+        doc.strokes.length === 0
+      ) {
+        return;
+      }
+      pushHistory();
+      doc.filledCells = {};
+      doc.lines = [];
+      doc.strokes = [];
+      draw();
+      persistNow();
+      emitToast('Canvas Cleared', 'Press Ctrl+Z or Undo to restore');
+    });
+
+    const cvColorEl = document.getElementById('cv-color') as HTMLInputElement | null;
+    const cvInkDots = document.querySelectorAll<HTMLButtonElement>('.cv-ink-dot[data-cv-ink]');
+    const syncCvInkDots = (val: string) => {
+      const lower = (val || '').toLowerCase();
+      cvInkDots.forEach((d) =>
+        d.classList.toggle('active', (d.dataset.cvInk || '').toLowerCase() === lower)
+      );
+    };
+    cvInkDots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        if (!dot.dataset.cvInk) return;
+        activeColor = dot.dataset.cvInk;
+        if (cvColorEl) cvColorEl.value = activeColor;
+        syncCvInkDots(activeColor);
+      });
+    });
+    cvColorEl?.addEventListener('input', (e) => {
+      activeColor = (e.target as HTMLInputElement).value;
+      syncCvInkDots(activeColor);
+    });
+
+    const keyMap: Record<string, string> = { f: 'fill', l: 'line', p: 'pen', e: 'erase' };
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        if (k === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          document.getElementById('btn-undo')?.click();
+          return;
+        }
+        if (k === 'y' || (k === 'z' && e.shiftKey)) {
+          e.preventDefault();
+          document.getElementById('btn-redo')?.click();
+          return;
+        }
+        return;
+      }
+      if (e.altKey) return;
+      const toolName = keyMap[k];
+      if (!toolName) return;
+      document.querySelector<HTMLButtonElement>(`[data-tool="${toolName}"]`)?.click();
+    });
+    (document.getElementById('cv-width') as HTMLSelectElement | null)?.addEventListener('change', (e) => {
+      strokeWidth = Number((e.target as HTMLSelectElement).value) || 3;
+    });
+    axesInput?.addEventListener('change', () => {
+      doc.showAxes = axesInput.checked;
+      draw();
+      persistNow();
+    });
+    numsInput?.addEventListener('change', () => {
+      doc.showNumbers = numsInput.checked;
+      draw();
+      persistNow();
+    });
+    nameInput?.addEventListener('input', () => {
+      doc.name = nameInput.value.trim() || 'Untitled Sketch';
+      window.clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = window.setTimeout(() => persistNow(), 300);
+    });
+    colsInput?.addEventListener('change', () => {
+      doc.cols = Math.max(10, Math.min(80, Math.round(Number(colsInput.value) || 36)));
+      fitGridToViewport();
+      draw();
+      persistNow();
+    });
+    rowsInput?.addEventListener('change', () => {
+      doc.rows = Math.max(10, Math.min(80, Math.round(Number(rowsInput.value) || 24)));
+      fitGridToViewport();
+      draw();
+      persistNow();
+    });
+
+    document.getElementById('btn-zoom-in')?.addEventListener('click', () => {
+      zoom = Math.min(MAX_ZOOM, Number((zoom + 0.2).toFixed(2)));
+      userAdjustedView = true;
+      draw();
+    });
+    document.getElementById('btn-zoom-out')?.addEventListener('click', () => {
+      zoom = Math.max(MIN_ZOOM, Number((zoom - 0.2).toFixed(2)));
+      userAdjustedView = true;
+      draw();
+    });
+    document.getElementById('btn-zoom-reset')?.addEventListener('click', () => {
+      fitGridToViewport();
+      draw();
+    });
+
+    document.getElementById('btn-new-project')?.addEventListener('click', async () => {
+      doc = createBlankCanvasProject(`Grid Sketch ${projects.length + 1}`);
+      undoStack = [];
+      redoStack = [];
+      syncControlsFromDoc();
+      fitGridToViewport();
+      draw();
+      await persistNow();
+    });
+
+    // Export Vector PDF
+    const exportPdfBtn = document.getElementById('btn-export-pdf') as HTMLButtonElement | null;
+    exportPdfBtn?.addEventListener('click', async () => {
+      const prevHtml = exportPdfBtn.innerHTML;
+      exportPdfBtn.disabled = true;
+      exportPdfBtn.textContent = 'Generating Vector PDF...';
+      try {
+        const { exportVirtualCanvasPdfBytes } = await import('../lib/pdf-export');
+        const paperChoice = exportPaperEl?.value === 'a4' ? 'a4' : 'letter';
+        const profile = getActivePrinterProfile();
+        const bytes = await exportVirtualCanvasPdfBytes(doc, paperChoice, {
+          scaleX: profile.scaleX,
+          scaleY: profile.scaleY,
+        });
+        triggerBlobDownload(bytes, `${doc.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'grid-sketch'}-${paperChoice}.pdf`);
+        const isCal = Math.abs(profile.scaleX - 1) > 0.0005 || Math.abs(profile.scaleY - 1) > 0.0005;
+        emitToast(
+          'Canvas Exported as PDF',
+          isCal
+            ? `Vector ${paperChoice.toUpperCase()} · calibrated (${(profile.scaleX * 100).toFixed(1)}% / ${(profile.scaleY * 100).toFixed(1)}%)`
+            : `Vector ${paperChoice.toUpperCase()} landscape saved locally`
+        );
+      } catch {
+        emitToast('PDF Export Failed', 'Could not generate PDF file');
+      } finally {
+        exportPdfBtn.disabled = false;
+        exportPdfBtn.innerHTML = prevHtml;
+      }
+    });
+
+    // Export Full-Grid High-DPI PNG (independent of current pan/zoom)
+    document.getElementById('btn-export-png')?.addEventListener('click', () => {
+      const cell = 40;
+      const pad = 28;
+      const w = doc.cols * cell + pad * 2;
+      const h = doc.rows * cell + pad * 2;
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const octx = off.getContext('2d');
+      if (!octx) return;
+
+      octx.fillStyle = '#FFFFFF';
+      octx.fillRect(0, 0, w, h);
+
+      for (const [key, color] of Object.entries(doc.filledCells)) {
+        const [c, r] = key.split(',').map(Number);
+        if (c >= 0 && c < doc.cols && r >= 0 && r < doc.rows) {
+          octx.fillStyle = color;
+          octx.fillRect(pad + c * cell, pad + r * cell, cell, cell);
+        }
+      }
+
+      for (let c = 0; c <= doc.cols; c++) {
+        const x = pad + c * cell;
+        const isMajor = c % 5 === 0 || c === doc.cols;
+        octx.strokeStyle = isMajor ? '#94A3B8' : '#E2E8F0';
+        octx.lineWidth = isMajor ? 1.6 : 1;
+        octx.beginPath();
+        octx.moveTo(x, pad);
+        octx.lineTo(x, pad + doc.rows * cell);
+        octx.stroke();
+      }
+      for (let r = 0; r <= doc.rows; r++) {
+        const y = pad + r * cell;
+        const isMajor = r % 5 === 0 || r === doc.rows;
+        octx.strokeStyle = isMajor ? '#94A3B8' : '#E2E8F0';
+        octx.lineWidth = isMajor ? 1.6 : 1;
+        octx.beginPath();
+        octx.moveTo(pad, y);
+        octx.lineTo(pad + doc.cols * cell, y);
+        octx.stroke();
+      }
+
+      if (doc.showAxes) {
+        const midC = Math.floor(doc.cols / 2);
+        const midR = Math.floor(doc.rows / 2);
+        octx.strokeStyle = '#12202E';
+        octx.lineWidth = 2.6;
+        octx.beginPath();
+        octx.moveTo(pad + midC * cell, pad);
+        octx.lineTo(pad + midC * cell, pad + doc.rows * cell);
+        octx.moveTo(pad, pad + midR * cell);
+        octx.lineTo(pad + doc.cols * cell, pad + midR * cell);
+        octx.stroke();
+        if (doc.showNumbers) {
+          octx.fillStyle = '#334155';
+          octx.font = '15px ui-monospace, monospace';
+          octx.textAlign = 'center';
+          for (let c = 0; c <= doc.cols; c += 2) {
+            const val = c - midC;
+            if (val !== 0) octx.fillText(String(val), pad + c * cell, pad + midR * cell + 18);
+          }
+          octx.textAlign = 'right';
+          for (let r = 0; r <= doc.rows; r += 2) {
+            const val = midR - r;
+            if (val !== 0) octx.fillText(String(val), pad + midC * cell - 7, pad + r * cell + 5);
+          }
+        }
+      }
+
+      octx.lineCap = 'round';
+      for (const ln of doc.lines) {
+        octx.strokeStyle = ln.color;
+        octx.lineWidth = Math.max(1.5, ln.width * 1.3);
+        octx.beginPath();
+        octx.moveTo(pad + ln.x1 * cell, pad + ln.y1 * cell);
+        octx.lineTo(pad + ln.x2 * cell, pad + ln.y2 * cell);
+        octx.stroke();
+      }
+      for (const st of doc.strokes) {
+        if (st.points.length < 2) continue;
+        octx.strokeStyle = st.color;
+        octx.lineWidth = Math.max(1.5, st.width * 1.3);
+        octx.beginPath();
+        octx.moveTo(pad + st.points[0].x * cell, pad + st.points[0].y * cell);
+        for (let i = 1; i < st.points.length; i++) {
+          octx.lineTo(pad + st.points[i].x * cell, pad + st.points[i].y * cell);
+        }
+        octx.stroke();
+      }
+
+      const url = off.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${doc.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'grid-sketch'}.png`;
+      a.click();
+      emitToast('High-DPI PNG Exported', `Full ${doc.cols}×${doc.rows} grid (${w}×${h}px)`);
+    });
+
+    // Export JSON
+    document.getElementById('btn-export-json')?.addEventListener('click', () => {
+      const bytes = new TextEncoder().encode(JSON.stringify(doc, null, 2));
+      triggerBlobDownload(bytes, `${doc.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'grid-sketch'}.json`, 'application/json');
+    });
+
+    // Import JSON (strictly validated & sanitized)
+    (document.getElementById('cv-import-json') as HTMLInputElement | null)?.addEventListener('change', async (e) => {
+      const inputEl = e.target as HTMLInputElement;
+      const file = inputEl.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text()) as Partial<CanvasDocument>;
+        if (!parsed || typeof parsed !== 'object' || !Number.isFinite(parsed.cols) || !Number.isFinite(parsed.rows)) {
+          throw new Error('Missing cols/rows');
+        }
+        const safeCols = Math.max(10, Math.min(80, Math.round(Number(parsed.cols))));
+        const safeRows = Math.max(10, Math.min(80, Math.round(Number(parsed.rows))));
+        const safeCells: Record<string, string> = {};
+        if (parsed.filledCells && typeof parsed.filledCells === 'object') {
+          for (const [k, v] of Object.entries(parsed.filledCells)) {
+            if (/^\d+,\d+$/.test(k) && typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) {
+              safeCells[k] = v;
+            }
+          }
+        }
+        const safeLines = Array.isArray(parsed.lines)
+          ? parsed.lines.filter(
+              (ln) =>
+                ln &&
+                Number.isFinite(ln.x1) &&
+                Number.isFinite(ln.y1) &&
+                Number.isFinite(ln.x2) &&
+                Number.isFinite(ln.y2) &&
+                typeof ln.color === 'string' &&
+                Number.isFinite(ln.width)
+            )
+          : [];
+        const safeStrokes = Array.isArray(parsed.strokes)
+          ? parsed.strokes
+              .filter(
+                (st) =>
+                  st &&
+                  Array.isArray(st.points) &&
+                  typeof st.color === 'string' &&
+                  Number.isFinite(st.width)
+              )
+              .map((st) => ({
+                color: st.color,
+                width: st.width,
+                points: st.points.filter((pt) => pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)),
+              }))
+              .filter((st) => st.points.length >= 2)
+          : [];
+
+        doc = {
+          id: `proj_${Date.now()}`,
+          name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'Imported Sketch',
+          updatedAt: new Date().toISOString(),
+          cols: safeCols,
+          rows: safeRows,
+          showAxes: parsed.showAxes !== undefined ? Boolean(parsed.showAxes) : true,
+          showNumbers: parsed.showNumbers !== undefined ? Boolean(parsed.showNumbers) : true,
+          filledCells: safeCells,
+          lines: safeLines,
+          strokes: safeStrokes,
+        };
+        undoStack = [];
+        redoStack = [];
+        syncControlsFromDoc();
+        fitGridToViewport();
+        draw();
+        await persistNow();
+        if (shareMsg) shareMsg.textContent = '';
+        emitToast('Sketch Imported', doc.name);
+      } catch {
+        if (shareMsg) shareMsg.textContent = 'Invalid JSON sketch file.';
+        emitToast('Import Failed', 'File must be a valid GridSheet JSON sketch');
+      } finally {
+        inputEl.value = '';
+      }
+    });
+
+    // URL Hash Share Link
+    document.getElementById('btn-copy-hash')?.addEventListener('click', async () => {
+      const hash = encodeCanvasToHash(doc);
+      window.history.replaceState(null, '', hash);
+      const url = `${window.location.origin}${window.location.pathname}${hash}`;
+      const isLarge = hash.length > 8000;
+      try {
+        await navigator.clipboard.writeText(url);
+        if (shareMsg) {
+          shareMsg.textContent = isLarge
+            ? 'Share link copied (large sketch — Export JSON recommended for backup).'
+            : 'Shareable canvas hash link copied.';
+        }
+        emitToast(
+          isLarge ? 'Large Canvas Link Copied' : 'Canvas Link Copied',
+          isLarge
+            ? 'URL exceeds 8 KB and may truncate in some apps; use Export JSON for backup'
+            : 'Anyone with this URL can open your grid'
+        );
+      } catch {
+        if (shareMsg) shareMsg.textContent = 'Canvas hash updated in address bar.';
+        emitToast('Canvas Link Updated', 'Copy the URL directly from your address bar');
+      }
+    });
+
+    // Init IndexedDB projects
+    (async () => {
+      projects = await listCanvasProjects();
+      if (!window.location.hash.includes('canvas=') && projects.length > 0) {
+        doc = structuredClone(projects[0]);
+      } else {
+        await saveCanvasProject(doc);
+        projects = await listCanvasProjects();
+      }
+      syncControlsFromDoc();
+      renderProjectList();
+      resizeCanvas();
+    })();
+
+    window.addEventListener('resize', resizeCanvas);
+  }
+</script>

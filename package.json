@@ -1,0 +1,27 @@
+{
+  "name": "printable-paper-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GridSheet Studio — Exact-Scale Printable Paper Generator & Online Virtual Graph Paper Canvas",
+  "scripts": {
+    "dev": "astro dev",
+    "prebuild": "node scripts/generate-previews.mjs && node scripts/generate-sitemaps.mjs",
+    "build": "astro build",
+    "preview": "astro preview",
+    "generate:previews": "node scripts/generate-previews.mjs",
+    "generate:sitemaps": "node scripts/generate-sitemaps.mjs",
+    "test:math": "node --test tests/units-and-calibration.test.mjs",
+    "typecheck": "astro check",
+    "qa:audit": "node scripts/qa-audit.mjs",
+    "check": "npm run typecheck && npm run test:math && npm run build && npm run qa:audit"
+  },
+  "dependencies": {
+    "astro": "^4.16.18",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.7.2"
+  }
+}

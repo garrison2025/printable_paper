@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="About GridSheet Studio — Exact-Scale Printable Paper"
+  description="Learn how GridSheet Studio builds 100% browser-local vector PDF printable paper with printer X/Y scale calibration and zero server uploads."
+  canonicalPath="/about/"
+>
+  <article class="card monograph-prose">
+    <div class="monograph-head">
+      <span class="monograph-kicker">STUDIO DOSSIER · 01</span>
+      <h1>About GridSheet Studio</h1>
+      <p class="monograph-lead">
+        A browser-local printable paper studio and online drafting canvas built for engineers, architects, teachers, students, woodworkers, musicians, and makers.
+      </p>
+    </div>
+    <h2>Why Vector Accuracy Matters</h2>
+    <p>
+      Many printable paper websites convert HTML or low-resolution PNG images into PDFs, producing blurry lines and inaccurate grid spacing. Every PDF exported from GridSheet Studio is drawn directly in mathematical PDF point coordinates (<code>1 inch = 72 pt</code>, <code>1 mm = 2.83464567 pt</code>) using client-side vector rendering.
+    </p>
+    <h2>Built-In Printer Scale Calibration</h2>
+    <p>
+      Even when you select "Actual Size (100%)" in your print dialog, laser fusers and inkjet feed rollers frequently introduce 0.5%–2% horizontal or vertical scaling drift. Our <a href="/print-calibration/">Printer Scale Calibration Tool</a> lets you measure a printed 100 mm or 4-inch test bar and apply bounded 90%–110% X/Y compensation automatically across all 32 paper templates.
+    </p>
+    <h2>100% Local Computation</h2>
+    <p>
+      All PDF generation, SVG previews, printer calibration profiles, and Virtual Graph Paper sketches run entirely inside your browser. No account registration, no file uploads, and no server storage are required.
+    </p>
+  </article>
+</BaseLayout>

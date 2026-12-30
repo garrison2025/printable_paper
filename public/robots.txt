@@ -1,0 +1,7 @@
+# GridSheet Studio robots.txt
+# Query parameter URLs are intentionally crawlable so search engines honor <link rel="canonical">.
+User-agent: *
+Allow: /
+
+Sitemap: https://example.com/sitemap.xml
+Sitemap: https://example.com/image-sitemap.xml

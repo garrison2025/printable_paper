@@ -1,0 +1,49 @@
+# GridSheet Studio
+
+> Free, 100% browser-local exact-scale printable paper generator and interactive online virtual graph paper canvas. Generates pure vector PDFs (72 pt/in, 2.83464567 pt/mm) with zero server uploads, zero accounts, and built-in X/Y printer scale calibration (90%–110% compensation bounds).
+
+## Key Technical Facts
+- Coordinate system: pure PDF point vectors (`1 inch = 72 pt`, `1 mm = 2.83464567 pt`), never rasterized HTML screenshots.
+- Printer calibration: `scaleFactor = target / measured`, strictly bounded to `[0.90, 1.10]` (`90.91–111.11 mm` for 100 mm ruler).
+- Virtual canvas storage: client-side IndexedDB multi-project persistence, JSON import/export, URL Hash sharing, PNG & vector PDF export.
+- Scope: blank math grids and blank music manuscript staves/guitar tabs only (no exercises, chord diagrams, or piano keyboards).
+
+## Printable Paper & Tool Directory
+- [Graph Paper Generator](https://example.com/): Generate exact-scale printable graph paper PDFs in inches or mm with fixed spacing, fixed row-by-column grids, batch pages, and printer calibration.
+- [Blank PDF Download](https://example.com/blank-pdf/): Download a clean empty blank PDF instantly in A4, Letter, A3, Legal, or Tabloid. Generate 1 to 100 blank pages locally with optional page numbers.
+- [Virtual Graph Paper](https://example.com/virtual-graph-paper/): Draw online on free virtual graph paper with snap lines, cell fill, freehand pen, 30-step undo, IndexedDB auto-save, and PNG or vector PDF export.
+- [Printer Calibration](https://example.com/print-calibration/): Fix printer shrinkage permanently. Print our 100mm and 4-inch test sheet, enter ruler readings, and apply 90%–110% X/Y compensation to every PDF.
+- [1/4 Inch Graph Paper](https://example.com/graph-paper/1-4-inch/): Download exact 1/4 inch graph paper printable PDF (18 pt, 4 squares per inch) for Letter, A4, or 11x17 with bold 1-inch lines and calibration.
+- [1/2 Inch Graph Paper](https://example.com/graph-paper/1-2-inch/): Generate exact printable 1/2 inch graph paper PDF (36 pt per square) for elementary math, knitting charts, sketching, and tabletop grid maps.
+- [1 Inch Graph Paper](https://example.com/graph-paper/1-inch/): Print true 1 inch by 1 inch graph paper PDF (72 pt per square) for D&D 5ft battle maps, sewing patterns, elementary math, and large craft templates.
+- [1 cm (10mm) Graph Paper](https://example.com/graph-paper/10mm-1cm/): Generate exact 1 centimeter (10mm) graph paper PDF for A4, A3, or Letter. True 1cm by 1cm metric vector squares with printer scale calibration.
+- [5mm Graph Paper](https://example.com/graph-paper/5mm/): Download exact 5mm printable graph paper PDF in A4 or US Letter with bold 1cm accent lines, custom line color, binding margins, and multi-page batching.
+- [2mm Graph Paper](https://example.com/graph-paper/2mm/): Generate crisp 2mm fine metric graph paper PDF with 1cm bold major lines for precision electronics, PCB layout sketches, scientific plotting, and detailed drafting.
+- [1/8 Inch Graph Paper](https://example.com/graph-paper/1-8-inch/): Print exact 1/8 inch graph paper printable PDF (9 pt, 8 squares per inch) with 1-inch bold lines for drafting, quilting, and fine plotting.
+- [10 Squares/Inch & 10×10](https://example.com/graph-paper/10-squares-per-inch/): Toggle between 10 squares per inch (0.10") engineering sheets and a full-page ten by ten (10x10) grid paper PDF with exact vector calibration.
+- [Printable Lined Paper](https://example.com/lined-paper/): Create printable lined paper PDFs with custom spacing, toggleable red margin line, binding margins, and 1 to 100 pages for binders and tablets.
+- [College Ruled Paper](https://example.com/college-ruled-paper/): Download standard college ruled paper PDF with exact 7.1 mm (9/32 inch) line spacing, vertical red margin rule, and multi-page duplex support for US Letter and A4.
+- [Wide Ruled Paper](https://example.com/wide-ruled-paper/): Print official wide ruled 8.7mm lined paper PDF (11/32") with toggleable red margin line and crisp weights for elementary and large-print notes.
+- [Cornell Notes Template](https://example.com/cornell-notes-template/): Generate printable Cornell Notes template PDFs with a title bar, 30% cue column, 70% ruled notes body, and bottom summary box in Letter or A4.
+- [Blueprint Paper](https://example.com/blueprint-paper/): Generate authentic printable blueprint grid paper PDF with deep Prussian blue background and crisp white vector grid lines in 1/4", 1/8", or 5mm scales.
+- [Isometric Graph Paper](https://example.com/isometric-graph-paper/): Generate exact 30°/60° printable isometric graph paper PDF with equilateral triangles in mm or inches for 3D CAD sketching, product design, piping, and game art.
+- [Polar Graph Paper](https://example.com/polar-graph-paper/): Print polar graph paper PDF with concentric rings, 15° or 30° radial spokes, and degree labels for trigonometry, antenna lobes, and navigation.
+- [Dot Grid Paper](https://example.com/dot-grid-paper/): Generate printable dot grid paper PDF with exact 5mm or 1/4" spacing, adjustable dot radius, and opacity for bullet journaling and wireframing.
+- [Hexagonal Graph Paper](https://example.com/hexagonal-graph-paper/): Print exact regular hexagonal graph paper PDF in flat-top or pointy-top orientation. Ideal for organic chemistry carbon rings, tabletop RPG hex crawls, and quilting.
+- [Engineering Paper](https://example.com/engineering-paper/): Generate classic green-tinted printable engineering computation pad PDF with 5 squares per inch (0.20 in), 3-column header title block, and bold 1-inch accent lines.
+- [Semi-Log Graph Paper](https://example.com/semi-log-graph-paper/): Generate exact semi-log scale graph paper PDF with 1 to 6 log-10 vertical cycles, 2–9 decade subdivisions, and linear horizontal divisions.
+- [Floor Plan Graph Paper](https://example.com/floor-plan-graph-paper/): Enter room dimensions and pick a scale (1:20 to 1:200, 1/4"=1ft). Auto-check single-page fit or export multi-page tiled PDFs with crop marks.
+- [A4 Printable Paper](https://example.com/paper-size/a4/): Download exact ISO A4 (210 × 297 mm) printable templates in one click: 5mm grid, 1cm grid, ruled lined paper, dot grid, or blank multi-page A4 PDF.
+- [A3 Graph Paper](https://example.com/paper-size/a3/): Generate exact ISO A3 (297 × 420 mm) large-format metric graph paper PDF in 5mm, 10mm, or 2mm grids for architectural layouts, studio sketches, and wide schematics.
+- [11×17 Tabloid Graph Paper](https://example.com/paper-size/11x17-tabloid/): Download exact 11×17 inch (Tabloid / Ledger) printable graph paper PDF in 1/4", 1/8", or 1-inch grids for blueprints, large floor plans, and RPG battle mats.
+- [Math Grid Paper](https://example.com/math-grid-paper/): Print blank math grid paper PDF in 1/4", 1/2", or 1 cm squares for long division alignment, area models, and graphing with zero clutter.
+- [Coordinate Plane Paper](https://example.com/coordinate-plane-paper/): Generate crisp 4-quadrant XY coordinate plane graph paper PDF with bold axes, optional numeric labels, and 1-per-page or 4-per-page layouts for algebra and geometry.
+- [Blank Multiplication Grid](https://example.com/multiplication-grid/): Download clean, empty 10×10 and 12×12 blank multiplication chart grids as crisp vector PDFs. Shaded header row and column with empty cells for student practice.
+- [Blank Staff Paper](https://example.com/printable-staff-paper/): Generate crisp blank music manuscript staff paper PDF with customizable stave count (4 to 14 staves) or paired Grand Staff systems for composition and music theory.
+- [Blank Guitar Tab Paper](https://example.com/printable-guitar-tab-paper/): Download blank 6-string guitar tab paper PDF with TAB labels, measure bars, and adjustable staves per page for riffs, solos, and lessons.
+
+## Policies & Info
+- https://example.com/about/
+- https://example.com/privacy/
+- https://example.com/terms/
+- https://example.com/contact/

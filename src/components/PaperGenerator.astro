@@ -1,0 +1,1210 @@
+---
+import { buildPaperScene, renderSceneToSvg } from '../lib/paper-renderer';
+import { FLOOR_PLAN_SCALES, PAPER_SIZES } from '../lib/units';
+import type { ToolPageSpec } from '../data/pages';
+
+interface Props {
+  page: ToolPageSpec;
+}
+
+const page = Astro.props.page;
+const initialScene = buildPaperScene(page.defaultConfig, 0);
+const initialSvg = renderSceneToSvg(initialScene, page.imageAlt);
+const isFloorPlan = page.kind === 'floor-plan';
+const pattern = page.defaultConfig.pattern;
+const hasPatternSwitcher = Boolean(
+  page.presetToggles?.some((t) => t.patch.pattern && t.patch.pattern !== pattern)
+);
+const canShowPattern = (target: string) => {
+  if (pattern === target) return true;
+  return Boolean(page.presetToggles?.some((t) => t.patch.pattern === target));
+};
+const showGridControlsInitial =
+  pattern === 'square-grid' ||
+  pattern === 'dot-grid' ||
+  pattern === 'isometric' ||
+  pattern === 'hexagonal' ||
+  pattern === 'polar';
+const showGridControlsEver =
+  canShowPattern('square-grid') ||
+  canShowPattern('dot-grid') ||
+  canShowPattern('isometric') ||
+  canShowPattern('hexagonal') ||
+  canShowPattern('polar');
+---
+
+{page.presetToggles && page.presetToggles.length > 0 && (
+  <div class="preset-bar no-print" role="group" aria-label="Quick presets">
+    {page.presetToggles.map((preset, idx) => (
+      <button
+        type="button"
+        class={`preset-btn ${idx === 0 ? 'active' : ''}`}
+        data-preset-id={preset.id}
+        data-preset-patch={JSON.stringify(preset.patch)}
+        title={preset.description}
+      >
+        {preset.label}
+      </button>
+    ))}
+  </div>
+)}
+
+<div
+  class="studio-workspace"
+  id="paper-studio-root"
+  data-initial-config={JSON.stringify(page.defaultConfig)}
+  data-page-kind={page.kind}
+  data-file-slug={page.previewKey}
+>
+  <aside class="controls-panel no-print" aria-label="Paper generator settings">
+    {isFloorPlan && (
+      <div class="control-group">
+        <p class="control-group-title">Room Dimensions &amp; Architectural Scale</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="ctl-room-w">Room Width</label>
+            <input id="ctl-room-w" type="number" min="1" max="500" step="0.5" value={page.defaultConfig.roomWidth} />
+          </div>
+          <div class="field">
+            <label for="ctl-room-l">Room Length</label>
+            <input id="ctl-room-l" type="number" min="1" max="500" step="0.5" value={page.defaultConfig.roomLength} />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ctl-room-unit">Room Unit</label>
+            <select id="ctl-room-unit">
+              <option value="ft" selected={page.defaultConfig.roomUnit === 'ft'}>Feet (ft)</option>
+              <option value="m" selected={page.defaultConfig.roomUnit === 'm'}>Meters (m)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ctl-floor-scale">Scale Ratio</label>
+            <select id="ctl-floor-scale">
+              {FLOOR_PLAN_SCALES.map((sc) => (
+                <option value={sc.ratio} selected={page.defaultConfig.floorScaleRatio === sc.ratio}>
+                  {sc.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div id="floor-fit-status" class="alert-banner alert-ok tabular">
+          Checking room fit against sheet dimensions...
+        </div>
+        <label class="checkbox-row">
+          <input id="ctl-tiled-enabled" type="checkbox" checked={page.defaultConfig.tiledEnabled} />
+          <span>Tiled Multi-Page Export (glue overlap &amp; R1-C2 labels)</span>
+        </label>
+      </div>
+    )}
+
+    <div class="control-group">
+      <p class="control-group-title">Paper &amp; Orientation</p>
+      <div class="field">
+        <label for="ctl-paper-size">Paper Size</label>
+        <select id="ctl-paper-size">
+          {Object.values(PAPER_SIZES).map((ps) => (
+            <option value={ps.id} selected={page.defaultConfig.paperSize === ps.id}>
+              {ps.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div class="field">
+        <label>Orientation</label>
+        <div class="segmented" role="group" aria-label="Orientation">
+          <button
+            type="button"
+            data-orient="portrait"
+            class={page.defaultConfig.orientation === 'portrait' ? 'active' : ''}
+          >
+            Portrait
+          </button>
+          <button
+            type="button"
+            data-orient="landscape"
+            class={page.defaultConfig.orientation === 'landscape' ? 'active' : ''}
+          >
+            Landscape
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {showGridControlsEver && (
+      <div
+        class="control-group"
+        data-pattern-section="square-grid,dot-grid,isometric,hexagonal,polar"
+        style={showGridControlsInitial ? '' : 'display:none;'}
+      >
+        <p class="control-group-title">Grid Precision &amp; Mode</p>
+        {canShowPattern('square-grid') && (
+          <div class="field" data-pattern-section="square-grid" style={pattern === 'square-grid' ? '' : 'display:none;'}>
+            <label>Grid Sizing Mode</label>
+            <div class="segmented" role="group" aria-label="Grid sizing mode">
+              <button
+                type="button"
+                data-grid-mode="spacing"
+                class={page.defaultConfig.gridMode === 'spacing' ? 'active' : ''}
+              >
+                Fixed Spacing
+              </button>
+              <button
+                type="button"
+                data-grid-mode="count"
+                class={page.defaultConfig.gridMode === 'count' ? 'active' : ''}
+              >
+                Fixed Rows × Cols
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div id="group-spacing-inputs" style={page.defaultConfig.gridMode === 'count' ? 'display:none;' : ''}>
+          <div class="field-row">
+            <div class="field">
+              <label for="ctl-spacing">Spacing</label>
+              <input
+                id="ctl-spacing"
+                type="number"
+                min="0.05"
+                max="100"
+                step="any"
+                value={page.defaultConfig.spacingValue}
+              />
+            </div>
+            <div class="field">
+              <label for="ctl-unit">Unit</label>
+              <select id="ctl-unit">
+                <option value="in" selected={page.defaultConfig.unit === 'in'}>Inches (in)</option>
+                <option value="mm" selected={page.defaultConfig.unit === 'mm'}>Millimeters (mm)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {canShowPattern('square-grid') && (
+          <div
+            id="group-count-inputs"
+            data-pattern-section="square-grid"
+            style={pattern === 'square-grid' && page.defaultConfig.gridMode === 'count' ? '' : 'display:none;'}
+          >
+            <div class="field-row">
+              <div class="field">
+                <label for="ctl-fixed-cols">Columns</label>
+                <input id="ctl-fixed-cols" type="number" min="2" max="200" step="1" value={page.defaultConfig.fixedCols} />
+              </div>
+              <div class="field">
+                <label for="ctl-fixed-rows">Rows</label>
+                <input id="ctl-fixed-rows" type="number" min="2" max="200" step="1" value={page.defaultConfig.fixedRows} />
+              </div>
+            </div>
+            <div class="quick-chips" style="margin-top:6px;">
+              <button type="button" class="chip-btn" data-fixed-preset="10x10">10×10</button>
+              <button type="button" class="chip-btn" data-fixed-preset="20x20">20×20</button>
+              <button type="button" class="chip-btn" data-fixed-preset="30x40">30×40</button>
+              <button type="button" class="chip-btn" data-fixed-preset="50x50">50×50</button>
+              <button type="button" class="chip-btn" data-fixed-preset="100x100">100×100</button>
+            </div>
+          </div>
+        )}
+
+        {(canShowPattern('square-grid') || canShowPattern('polar')) && (
+          <div
+            class="field"
+            data-pattern-section="square-grid,polar"
+            style={pattern === 'square-grid' || pattern === 'polar' ? '' : 'display:none;'}
+          >
+            <label for="ctl-major-every">Bold Major Line Every N Units (0 = Off)</label>
+            <input id="ctl-major-every" type="number" min="0" max="20" step="1" value={page.defaultConfig.majorEvery} />
+          </div>
+        )}
+
+        {canShowPattern('dot-grid') && (
+          <div class="field" data-pattern-section="dot-grid" style={pattern === 'dot-grid' ? '' : 'display:none;'}>
+            <label for="ctl-dot-radius">Dot Radius (pt)</label>
+            <input id="ctl-dot-radius" type="number" min="0.4" max="2.5" step="0.1" value={page.defaultConfig.dotRadiusPt} />
+          </div>
+        )}
+
+        {pattern === 'hexagonal' && (
+          <div class="field">
+            <label for="ctl-hex-orient">Hexagon Orientation</label>
+            <select id="ctl-hex-orient">
+              <option value="flat" selected={page.defaultConfig.hexOrientation === 'flat'}>Flat-Top</option>
+              <option value="pointy" selected={page.defaultConfig.hexOrientation === 'pointy'}>Pointy-Top</option>
+            </select>
+          </div>
+        )}
+
+        {pattern === 'polar' && (
+          <div class="field-row">
+            <div class="field">
+              <label for="ctl-polar-step">Spoke Angle</label>
+              <select id="ctl-polar-step">
+                <option value="15" selected={page.defaultConfig.polarAngleStep === 15}>15° (24 sectors)</option>
+                <option value="30" selected={page.defaultConfig.polarAngleStep === 30}>30° (12 sectors)</option>
+              </select>
+            </div>
+            <label class="checkbox-row" style="margin-top:20px;">
+              <input id="ctl-polar-labels" type="checkbox" checked={page.defaultConfig.polarShowLabels} />
+              <span>Degree Labels</span>
+            </label>
+          </div>
+        )}
+      </div>
+    )}
+
+    {canShowPattern('lined') && (
+      <div class="control-group" data-pattern-section="lined" style={pattern === 'lined' ? '' : 'display:none;'}>
+        <p class="control-group-title">Line Ruling</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="ctl-lined-spacing">Line Spacing (mm)</label>
+            <input id="ctl-lined-spacing" type="number" min="4" max="20" step="0.1" value={page.defaultConfig.spacingValue} />
+          </div>
+          <label class="checkbox-row" style="margin-top:20px;">
+            <input id="ctl-margin-rule" type="checkbox" checked={page.defaultConfig.showMarginRule} />
+            <span>Red Margin</span>
+          </label>
+        </div>
+      </div>
+    )}
+
+    {pattern === 'cornell' && (
+      <div class="control-group" data-pattern-section="cornell">
+        <p class="control-group-title">Cornell Notes Ruling</p>
+        <div class="field">
+          <label for="ctl-spacing">Notes &amp; Summary Line Spacing (mm)</label>
+          <input id="ctl-spacing" type="number" min="5" max="14" step="0.1" value={page.defaultConfig.spacingValue} />
+        </div>
+        <div class="quick-chips">
+          <button type="button" class="chip-btn" data-spacing-preset="7.1" data-spacing-unit="mm">College 7.1mm</button>
+          <button type="button" class="chip-btn" data-spacing-preset="8.7" data-spacing-unit="mm">Wide 8.7mm</button>
+        </div>
+      </div>
+    )}
+
+    {pattern === 'semi-log' && (
+      <div class="control-group">
+        <p class="control-group-title">Logarithmic Cycles</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="ctl-log-cycles">Log Cycles (1–6)</label>
+            <input id="ctl-log-cycles" type="number" min="1" max="6" step="1" value={page.defaultConfig.logCycles} />
+          </div>
+          <div class="field">
+            <label for="ctl-fixed-cols">Linear X Divisions</label>
+            <input id="ctl-fixed-cols" type="number" min="8" max="60" step="1" value={page.defaultConfig.fixedCols} />
+          </div>
+        </div>
+      </div>
+    )}
+
+    {pattern === 'coordinate-plane' && (
+      <div class="control-group">
+        <p class="control-group-title">Coordinate Plane Options</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="ctl-coord-per">Planes Per Page</label>
+            <select id="ctl-coord-per">
+              <option value="1" selected={page.defaultConfig.coordPerPage === 1}>1 Large Plane</option>
+              <option value="4" selected={page.defaultConfig.coordPerPage === 4}>4 Planes / Page</option>
+            </select>
+          </div>
+          <label class="checkbox-row" style="margin-top:20px;">
+            <input id="ctl-coord-nums" type="checkbox" checked={page.defaultConfig.coordShowNumbers} />
+            <span>Axis Numbers</span>
+          </label>
+        </div>
+      </div>
+    )}
+
+    {pattern === 'multiplication-grid' && (
+      <div class="control-group">
+        <p class="control-group-title">Blank Multiplication Table Size</p>
+        <div class="field">
+          <label for="ctl-mult-size">Grid Matrix</label>
+          <select id="ctl-mult-size">
+            <option value="10" selected={page.defaultConfig.multSize === 10}>10 × 10 Blank Grid</option>
+            <option value="12" selected={page.defaultConfig.multSize === 12}>12 × 12 Blank Grid</option>
+          </select>
+        </div>
+      </div>
+    )}
+
+    {(pattern === 'staff' || pattern === 'guitar-tab') && (
+      <div class="control-group">
+        <p class="control-group-title">Manuscript Staves</p>
+        <div class="field-row">
+          {pattern === 'staff' && (
+            <div class="field">
+              <label for="ctl-staff-type">Staff Format</label>
+              <select id="ctl-staff-type">
+                <option value="standard" selected={page.defaultConfig.staffType === 'standard'}>Standard 5-Line</option>
+                <option value="grand" selected={page.defaultConfig.staffType === 'grand'}>Grand Staff</option>
+              </select>
+            </div>
+          )}
+          <div class="field">
+            <label for="ctl-staff-count">Staves / Page</label>
+            <input id="ctl-staff-count" type="number" min="4" max={pattern === 'guitar-tab' ? 12 : 14} step="1" value={page.defaultConfig.staffCount} />
+          </div>
+        </div>
+      </div>
+    )}
+
+    {canShowPattern('blank') && (
+      <div class="control-group" data-pattern-section="blank" style={pattern === 'blank' ? '' : 'display:none;'}>
+        <p class="control-group-title">Blank Sheet Options</p>
+        <label class="checkbox-row">
+          <input id="ctl-show-border" type="checkbox" checked={page.defaultConfig.showBorder} />
+          <span>Add subtle printable margin border</span>
+        </label>
+      </div>
+    )}
+
+    <div
+      class="control-group"
+      id="group-ink-style"
+      style={pattern === 'blank' && !page.defaultConfig.showBorder ? 'display:none;' : ''}
+    >
+      <p class="control-group-title">Ink &amp; Line Weight</p>
+      <div class="ink-swatch-row" role="group" aria-label="Quick ink colors">
+        {[
+          { hex: '#94A3B8', name: 'Drafting Slate' },
+          { hex: '#3B82F6', name: 'Blueprint Cyan' },
+          { hex: '#16A34A', name: 'Engineering Green' },
+          { hex: '#B63B3B', name: 'Archival Crimson' },
+          { hex: '#1D2B36', name: 'Deep Ink' },
+          ...(page.defaultConfig.blueprintStyle ? [{ hex: '#D8ECFF', name: 'Cyanotype White' }] : []),
+        ].map((sw) => (
+          <button
+            type="button"
+            class="ink-dot"
+            data-ink-color={sw.hex}
+            title={sw.name}
+            aria-label={`Set line color to ${sw.name}`}
+            style={`--swatch: ${sw.hex};`}
+          />
+        ))}
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="ctl-line-color">Custom Ink</label>
+          <input id="ctl-line-color" type="color" value={page.defaultConfig.lineColor} />
+        </div>
+        <div class="field" id="field-line-width" style={pattern === 'dot-grid' ? 'display:none;' : ''}>
+          <label for="ctl-line-width">Line Width (pt)</label>
+          <input id="ctl-line-width" type="number" min="0.2" max="2.5" step="0.05" value={page.defaultConfig.lineWidthPt} />
+        </div>
+      </div>
+      <div class="field">
+        <label for="ctl-opacity">
+          Line Opacity: <span id="ctl-opacity-val" class="mono">{Math.round(page.defaultConfig.opacity * 100)}%</span>
+        </label>
+        <input
+          id="ctl-opacity"
+          type="range"
+          min="0.2"
+          max="1"
+          step="0.05"
+          value={page.defaultConfig.opacity}
+        />
+      </div>
+    </div>
+
+    <div class="control-group">
+      <p class="control-group-title">Batch PDF Pages</p>
+      <div class="field">
+        <div class="quick-chips">
+          {[1, 5, 10, 20, 50, 100].map((n) => (
+            <button
+              type="button"
+              class={`chip-btn ${page.defaultConfig.pageCount === n ? 'active' : ''}`}
+              data-page-preset={n}
+            >
+              {n}p
+            </button>
+          ))}
+        </div>
+        <input id="ctl-page-count" type="number" min="1" max="200" step="1" value={page.defaultConfig.pageCount} aria-label="Custom page count" style="margin-top:6px;" />
+      </div>
+    </div>
+
+    <details class="advanced-drawer">
+      <summary class="advanced-summary">
+        <span>Margins, Binding &amp; Page Numbers</span>
+        <span class="advanced-chevron" aria-hidden="true">+</span>
+      </summary>
+      <div class="advanced-body">
+        <div class="field-row">
+          <div class="field">
+            <label for="ctl-margin">Margin (mm)</label>
+            <input id="ctl-margin" type="number" min="0" max="40" step="0.5" value={page.defaultConfig.marginMm} />
+          </div>
+          <div class="field">
+            <label for="ctl-binding">Binding (mm)</label>
+            <input id="ctl-binding" type="number" min="0" max="35" step="1" value={page.defaultConfig.bindingMarginMm} />
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input id="ctl-mirror" type="checkbox" checked={page.defaultConfig.mirrorMargins} />
+          <span>Mirror margins for duplex printing</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="ctl-page-numbers" type="checkbox" checked={page.defaultConfig.showPageNumbers} />
+          <span>Include centered page numbers</span>
+        </label>
+        {!isFloorPlan && canShowPattern('square-grid') && !hasPatternSwitcher && (
+          <div style="border-top:1px dashed var(--border-hairline); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+            <label class="checkbox-row">
+              <input id="ctl-tiled-enabled" type="checkbox" checked={page.defaultConfig.tiledEnabled} />
+              <span>Tiled Multi-Page Export (glue overlap &amp; R1-C2 labels)</span>
+            </label>
+            <div id="group-adv-tiled" style={page.defaultConfig.tiledEnabled ? '' : 'display:none;'}>
+              <div class="field-row">
+                <div class="field">
+                  <label for="ctl-room-w">Total Width</label>
+                  <input id="ctl-room-w" type="number" min="1" max="500" step="0.5" value={page.defaultConfig.roomWidth} />
+                </div>
+                <div class="field">
+                  <label for="ctl-room-l">Total Length</label>
+                  <input id="ctl-room-l" type="number" min="1" max="500" step="0.5" value={page.defaultConfig.roomLength} />
+                </div>
+              </div>
+              <div class="field-row" style="margin-top:6px;">
+                <div class="field">
+                  <label for="ctl-room-unit">Unit</label>
+                  <select id="ctl-room-unit">
+                    <option value="m" selected={page.defaultConfig.roomUnit === 'm'}>Meters (m)</option>
+                    <option value="ft" selected={page.defaultConfig.roomUnit === 'ft'}>Feet (ft)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ctl-floor-scale">Scale Ratio</label>
+                  <select id="ctl-floor-scale">
+                    {FLOOR_PLAN_SCALES.map((sc) => (
+                      <option value={sc.ratio} selected={page.defaultConfig.floorScaleRatio === sc.ratio}>
+                        {sc.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </details>
+
+    <div class="control-group control-actions-row">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-share-hash">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
+          Copy Share Link
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-defaults">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          Reset
+        </button>
+      </div>
+      <span id="share-feedback" style="font-size:0.78rem; color:var(--brand-green); min-height:1em;"></span>
+    </div>
+  </aside>
+
+  <section class="preview-stage" aria-label="Live paper preview and PDF download">
+    <div class="stage-toolbar no-print">
+      <div class="metrics-strip">
+        <span class="live-badge" aria-hidden="true">
+          <span class="live-dot"></span>
+          LIVE VECTOR
+        </span>
+        <span class="metric-pill" id="metric-summary">{initialScene.summaryText}</span>
+        <span class="metric-pill" id="metric-calibration">
+          Scale: 100% (<a href="/print-calibration/" style="color:inherit; text-decoration:underline;">Calibrate</a>)
+        </span>
+      </div>
+
+      <div class="stage-actions">
+        <button type="button" class="btn btn-primary" id="btn-download-pdf">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          Download Vector PDF
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-print-now">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
+          Print Sheet
+        </button>
+      </div>
+    </div>
+
+    <div id="margin-warning-box" class="alert-banner alert-warn no-print" style="display:none;"></div>
+
+    <div class="paper-frame">
+      <div class="paper-sheet-wrap" id="svg-preview-container" set:html={initialSvg} />
+      <div class="plotter-scanline no-print" id="plotter-scanline" aria-hidden="true"></div>
+      <div class="stage-dim-stamp no-print tabular" id="stage-dim-stamp" aria-live="polite">
+        US LETTER · 8.5 × 11 IN · PORTRAIT
+      </div>
+      <div class="stage-fab-bar no-print" role="group" aria-label="Drafting bay display options">
+        <button type="button" class="stage-fab-btn" id="btn-stage-zoom" aria-pressed="false" title="Toggle 135% detail zoom">
+          135% Zoom
+        </button>
+        <button type="button" class="stage-fab-btn" id="btn-stage-mat" aria-pressed="false" title="Toggle dark slate drafting mat">
+          Dark Mat
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  import { buildPaperScene, renderSceneToSvg } from '../lib/paper-renderer';
+  import { triggerBlobDownload } from '../lib/download';
+  import {
+    detectRegionalDefaults,
+    getActivePrinterProfile,
+    saveUserPrefs,
+  } from '../lib/calibration';
+  import {
+    computeFloorPlanFit,
+    decodeConfigFromHash,
+    encodeConfigToHash,
+    getPageDimensionsPt,
+    type PaperConfig,
+  } from '../lib/units';
+
+  const root = document.getElementById('paper-studio-root');
+  if (root) {
+    const baseConfig = JSON.parse(root.dataset.initialConfig || '{}') as PaperConfig;
+    const fileSlug = root.dataset.fileSlug || 'printable-paper';
+    const isFloorPlan = root.dataset.pageKind === 'floor-plan';
+
+    const profile = getActivePrinterProfile();
+    const regionalPrefs = detectRegionalDefaults();
+    // Apply regional Letter/A4 preference ONLY on generic neutral entry pages (/ and /blank-pdf/)
+    const isGenericPaperPage =
+      window.location.pathname === '/' || window.location.pathname === '/blank-pdf/';
+    const smartInitialPaper =
+      isGenericPaperPage && (baseConfig.paperSize === 'letter' || baseConfig.paperSize === 'a4')
+        ? regionalPrefs.defaultPaperSize
+        : baseConfig.paperSize;
+
+    let config: PaperConfig = decodeConfigFromHash(window.location.hash, {
+      ...baseConfig,
+      paperSize: smartInitialPaper,
+      scaleX: profile.scaleX,
+      scaleY: profile.scaleY,
+    });
+    config.scaleX = profile.scaleX;
+    config.scaleY = profile.scaleY;
+
+    const svgWrap = document.getElementById('svg-preview-container');
+    const summaryEl = document.getElementById('metric-summary');
+    const calEl = document.getElementById('metric-calibration');
+    const warnEl = document.getElementById('margin-warning-box');
+    const fitEl = document.getElementById('floor-fit-status');
+    const shareFeedback = document.getElementById('share-feedback');
+    const dimStamp = document.getElementById('stage-dim-stamp');
+    const opacityValEl = document.getElementById('ctl-opacity-val');
+
+    const emitToast = (title: string, detail?: string) => {
+      window.dispatchEvent(new CustomEvent('korab:toast', { detail: { title, detail } }));
+    };
+
+    const PAPER_LABELS: Record<string, string> = {
+      letter: 'US LETTER (8.5 × 11 IN)',
+      a4: 'A4 (210 × 297 MM)',
+      a3: 'A3 (297 × 420 MM)',
+      tabloid: 'TABLOID (11 × 17 IN)',
+      legal: 'US LEGAL (8.5 × 14 IN)',
+      a5: 'A5 (148 × 210 MM)',
+    };
+
+    const updateCalibrationBadge = () => {
+      if (!calEl) return;
+      const sxPct = (config.scaleX * 100).toFixed(2);
+      const syPct = (config.scaleY * 100).toFixed(2);
+      const isCal = Math.abs(config.scaleX - 1) > 0.0005 || Math.abs(config.scaleY - 1) > 0.0005;
+      calEl.classList.toggle('calibrated', isCal);
+      calEl.textContent = '';
+      if (isCal) {
+        calEl.append(`Calibrated (${profile.name}): X ${sxPct}% / Y ${syPct}% (`);
+        const link = document.createElement('a');
+        link.href = '/print-calibration/';
+        link.textContent = 'Edit';
+        link.style.color = 'inherit';
+        link.style.textDecoration = 'underline';
+        calEl.append(link, ')');
+      } else {
+        calEl.append('Scale: 100% (');
+        const link = document.createElement('a');
+        link.href = '/print-calibration/';
+        link.textContent = 'Calibrate Printer';
+        link.style.color = 'inherit';
+        link.style.textDecoration = 'underline';
+        calEl.append(link, ')');
+      }
+    };
+
+    const deriveMajorColor = (hex: string): string => {
+      const clean = (hex || '#94A3B8').replace('#', '');
+      if (clean.length !== 6) return config.majorLineColor;
+      const r = Math.round(parseInt(clean.slice(0, 2), 16) * 0.68);
+      const g = Math.round(parseInt(clean.slice(2, 4), 16) * 0.68);
+      const b = Math.round(parseInt(clean.slice(4, 6), 16) * 0.68);
+      return `#${[r, g, b].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')}`;
+    };
+
+    const updatePatternSections = () => {
+      document.querySelectorAll<HTMLElement>('[data-pattern-section]').forEach((el) => {
+        const allowed = (el.dataset.patternSection || '').split(',').map((s) => s.trim());
+        el.style.display = allowed.includes(config.pattern) ? '' : 'none';
+      });
+      const advTiled = document.getElementById('group-adv-tiled');
+      if (advTiled) advTiled.style.display = config.tiledEnabled ? '' : 'none';
+      const inkGroup = document.getElementById('group-ink-style');
+      if (inkGroup) {
+        inkGroup.style.display =
+          config.pattern === 'blank' && !config.showBorder ? 'none' : '';
+      }
+      const lineWidthField = document.getElementById('field-line-width');
+      if (lineWidthField) {
+        lineWidthField.style.display = config.pattern === 'dot-grid' ? 'none' : '';
+      }
+    };
+
+    const ensureDynamicPrintPageStyle = (widthMm: number, heightMm: number) => {
+      let styleEl = document.getElementById('dynamic-print-page-style') as HTMLStyleElement | null;
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'dynamic-print-page-style';
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = `@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; }`;
+    };
+
+    const render = () => {
+      const scene = buildPaperScene(config, 0);
+      const dims = getPageDimensionsPt(config.paperSize, config.orientation);
+      ensureDynamicPrintPageStyle(dims.widthMm, dims.heightMm);
+      if (svgWrap) {
+        svgWrap.innerHTML = renderSceneToSvg(scene, fileSlug);
+        svgWrap.style.setProperty('--print-scale-x', String(config.pattern === 'calibration' ? 1 : config.scaleX));
+        svgWrap.style.setProperty('--print-scale-y', String(config.pattern === 'calibration' ? 1 : config.scaleY));
+      }
+      if (dimStamp) {
+        const label = PAPER_LABELS[config.paperSize] || config.paperSize.toUpperCase();
+        dimStamp.textContent = `${label} · ${config.orientation.toUpperCase()}`;
+      }
+      if (opacityValEl) {
+        opacityValEl.textContent = `${Math.round((config.opacity ?? 0.85) * 100)}%`;
+      }
+      const needsFit = isFloorPlan || config.tiledEnabled;
+      const cellMm =
+        config.unit === 'in' ? config.spacingValue * 25.4 : config.spacingValue;
+      const fit = needsFit
+        ? computeFloorPlanFit(
+            config.roomWidth,
+            config.roomLength,
+            config.roomUnit,
+            config.paperSize,
+            config.orientation,
+            Math.max(10, config.marginMm),
+            config.floorScaleRatio,
+            config.tileOverlapMm,
+            cellMm,
+            config.scaleX,
+            config.scaleY
+          )
+        : null;
+
+      if (summaryEl) {
+        summaryEl.textContent =
+          config.tiledEnabled && fit
+            ? `Tiled PDF: ${fit.tiledRows}×${fit.tiledCols} (${fit.totalTiles} ${fit.totalTiles === 1 ? 'sheet' : 'sheets'}) · ${config.roomWidth}×${config.roomLength} ${config.roomUnit}`
+            : `${scene.summaryText} · ${config.pageCount}p`;
+      }
+      if (warnEl) {
+        if (scene.metrics.marginWarning) {
+          warnEl.style.display = 'block';
+          warnEl.textContent = scene.metrics.marginWarning;
+        } else {
+          warnEl.style.display = 'none';
+        }
+      }
+
+      if (isFloorPlan && fitEl && fit) {
+        if (fit.fitsSinglePage) {
+          fitEl.className = 'alert-banner alert-ok tabular';
+          fitEl.textContent = `Fits on 1 sheet (${fit.drawingWidthMm} × ${fit.drawingLengthMm} mm inside ${fit.usableWidthMm} × ${fit.usableHeightMm} mm). ${fit.gridSquareRealLabel}.`;
+        } else {
+          fitEl.className = 'alert-banner alert-warn tabular';
+          const rec = fit.recommendedScale ? ` Recommended single-page scale: ${fit.recommendedScale.label}.` : '';
+          fitEl.textContent = `Exceeds 1 sheet (${fit.drawingWidthMm} × ${fit.drawingLengthMm} mm). Enable Tiled Export for ${fit.tiledRows}×${fit.tiledCols} (${fit.totalTiles} sheets).${rec}`;
+        }
+      }
+
+      updateCalibrationBadge();
+      updatePatternSections();
+    };
+
+    const bindVal = (id: string, handler: (el: HTMLInputElement | HTMLSelectElement) => void) => {
+      const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
+      if (!el) return;
+      el.addEventListener('input', () => {
+        if (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'number' && el.value.trim() === '') {
+          return;
+        }
+        handler(el);
+        render();
+      });
+      el.addEventListener('change', () => {
+        handler(el);
+        render();
+      });
+    };
+
+    bindVal('ctl-paper-size', (el) => {
+      config.paperSize = el.value as PaperConfig['paperSize'];
+      if (config.paperSize === 'a4' || config.paperSize === 'letter') {
+        saveUserPrefs({ defaultPaperSize: config.paperSize, defaultUnit: config.unit });
+      }
+    });
+    bindVal('ctl-margin', (el) => {
+      config.marginMm = Math.max(0, Math.min(50, Number(el.value) || 0));
+    });
+    bindVal('ctl-binding', (el) => {
+      config.bindingMarginMm = Math.max(0, Math.min(40, Number(el.value) || 0));
+    });
+    bindVal('ctl-mirror', (el) => {
+      config.mirrorMargins = (el as HTMLInputElement).checked;
+    });
+    bindVal('ctl-spacing', (el) => {
+      const parsed = Number(el.value);
+      if (!Number.isFinite(parsed) || parsed <= 0) return;
+      if (config.pattern === 'cornell') {
+        config.unit = 'mm';
+        config.spacingValue = Math.max(5, Math.min(14, parsed));
+      } else {
+        const minVal = config.unit === 'in' ? 0.05 : 1;
+        config.spacingValue = Math.max(minVal, Math.min(100, parsed));
+      }
+    });
+    bindVal('ctl-lined-spacing', (el) => {
+      config.unit = 'mm';
+      config.spacingValue = Math.max(4, Math.min(20, Number(el.value) || 7.1));
+    });
+    bindVal('ctl-dot-radius', (el) => {
+      config.dotRadiusPt = Math.max(0.4, Math.min(2.5, Number(el.value) || 0.9));
+    });
+    bindVal('ctl-opacity', (el) => {
+      config.opacity = Math.max(0.2, Math.min(1, Number(el.value) || 0.85));
+    });
+    bindVal('ctl-unit', (el) => {
+      const prevUnit = config.unit;
+      const nextUnit = el.value === 'mm' ? 'mm' : 'in';
+      if (prevUnit !== nextUnit) {
+        if (prevUnit === 'in' && nextUnit === 'mm') {
+          config.spacingValue = Number(Math.min(100, Math.max(1, config.spacingValue * 25.4)).toFixed(2));
+        } else {
+          config.spacingValue = Number(Math.min(10, Math.max(0.05, config.spacingValue / 25.4)).toFixed(3));
+        }
+        const spacingInput = document.getElementById('ctl-spacing') as HTMLInputElement | null;
+        if (spacingInput) spacingInput.value = String(config.spacingValue);
+      }
+      config.unit = nextUnit;
+      saveUserPrefs({
+        defaultPaperSize: config.paperSize === 'a4' ? 'a4' : 'letter',
+        defaultUnit: config.unit,
+      });
+    });
+    bindVal('ctl-fixed-cols', (el) => {
+      config.fixedCols = Math.max(1, Math.min(200, Math.round(Number(el.value) || 20)));
+    });
+    bindVal('ctl-fixed-rows', (el) => {
+      config.fixedRows = Math.max(1, Math.min(200, Math.round(Number(el.value) || 20)));
+    });
+    bindVal('ctl-major-every', (el) => {
+      config.majorEvery = Math.max(0, Math.min(20, Math.round(Number(el.value) || 0)));
+    });
+    bindVal('ctl-hex-orient', (el) => {
+      config.hexOrientation = el.value as 'flat' | 'pointy';
+    });
+    bindVal('ctl-polar-step', (el) => {
+      config.polarAngleStep = Number(el.value) === 30 ? 30 : 15;
+    });
+    bindVal('ctl-polar-labels', (el) => {
+      config.polarShowLabels = (el as HTMLInputElement).checked;
+    });
+    bindVal('ctl-margin-rule', (el) => {
+      config.showMarginRule = (el as HTMLInputElement).checked;
+    });
+    bindVal('ctl-log-cycles', (el) => {
+      config.logCycles = Math.max(1, Math.min(6, Math.round(Number(el.value) || 3)));
+    });
+    bindVal('ctl-coord-per', (el) => {
+      config.coordPerPage = Number(el.value) === 4 ? 4 : 1;
+    });
+    bindVal('ctl-coord-nums', (el) => {
+      config.coordShowNumbers = (el as HTMLInputElement).checked;
+    });
+    bindVal('ctl-mult-size', (el) => {
+      config.multSize = Number(el.value) === 10 ? 10 : 12;
+    });
+    bindVal('ctl-staff-type', (el) => {
+      config.staffType = el.value === 'grand' ? 'grand' : 'standard';
+    });
+    bindVal('ctl-staff-count', (el) => {
+      const maxStaves = config.pattern === 'guitar-tab' ? 12 : 14;
+      config.staffCount = Math.max(4, Math.min(maxStaves, Math.round(Number(el.value) || 10)));
+    });
+    bindVal('ctl-show-border', (el) => {
+      config.showBorder = (el as HTMLInputElement).checked;
+    });
+    bindVal('ctl-line-color', (el) => {
+      config.lineColor = el.value;
+      if (!config.blueprintStyle) {
+        config.majorLineColor = deriveMajorColor(el.value);
+      }
+      syncInkDots(el.value);
+    });
+    bindVal('ctl-line-width', (el) => {
+      config.lineWidthPt = Math.max(0.15, Math.min(3, Number(el.value) || 0.45));
+      config.majorLineWidthPt = Number(
+        Math.max(config.lineWidthPt * 1.65, config.lineWidthPt + 0.35).toFixed(2)
+      );
+    });
+    bindVal('ctl-page-count', (el) => {
+      config.pageCount = Math.max(1, Math.min(200, Math.round(Number(el.value) || 1)));
+      document.querySelectorAll<HTMLButtonElement>('[data-page-preset]').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.pagePreset) === config.pageCount);
+      });
+    });
+    bindVal('ctl-page-numbers', (el) => {
+      config.showPageNumbers = (el as HTMLInputElement).checked;
+    });
+
+    // Floor plan controls
+    bindVal('ctl-room-w', (el) => {
+      config.roomWidth = Math.max(1, Number(el.value) || 10);
+    });
+    bindVal('ctl-room-l', (el) => {
+      config.roomLength = Math.max(1, Number(el.value) || 8);
+    });
+    const spacingGroup = document.getElementById('group-spacing-inputs');
+    const countGroup = document.getElementById('group-count-inputs');
+
+    const syncControlsFromConfig = () => {
+      const setVal = (id: string, val: string | number) => {
+        const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
+        if (el) el.value = String(val);
+      };
+      const setChecked = (id: string, checked: boolean) => {
+        const el = document.getElementById(id) as HTMLInputElement | null;
+        if (el) el.checked = Boolean(checked);
+      };
+
+      setVal('ctl-paper-size', config.paperSize);
+      setVal('ctl-spacing', config.spacingValue);
+      setVal('ctl-lined-spacing', config.spacingValue);
+      setVal('ctl-unit', config.unit);
+      setVal('ctl-fixed-cols', config.fixedCols);
+      setVal('ctl-fixed-rows', config.fixedRows);
+      setVal('ctl-major-every', config.majorEvery);
+      setVal('ctl-dot-radius', config.dotRadiusPt);
+      setVal('ctl-opacity', config.opacity);
+      setVal('ctl-margin', config.marginMm);
+      setVal('ctl-binding', config.bindingMarginMm);
+      setChecked('ctl-mirror', config.mirrorMargins);
+      setVal('ctl-line-color', config.lineColor);
+      setVal('ctl-line-width', config.lineWidthPt);
+      setVal('ctl-page-count', config.pageCount);
+      setChecked('ctl-page-numbers', config.showPageNumbers);
+      setChecked('ctl-show-border', config.showBorder);
+      setVal('ctl-room-w', config.roomWidth);
+      setVal('ctl-room-l', config.roomLength);
+      setVal('ctl-room-unit', config.roomUnit);
+      setVal('ctl-floor-scale', config.floorScaleRatio);
+      setChecked('ctl-tiled-enabled', config.tiledEnabled);
+      setVal('ctl-hex-orient', config.hexOrientation);
+      setVal('ctl-polar-step', config.polarAngleStep);
+      setChecked('ctl-polar-labels', config.polarShowLabels);
+      setChecked('ctl-margin-rule', config.showMarginRule);
+      setVal('ctl-log-cycles', config.logCycles);
+      setVal('ctl-coord-per', config.coordPerPage);
+      setChecked('ctl-coord-nums', config.coordShowNumbers);
+      setVal('ctl-mult-size', config.multSize);
+      setVal('ctl-staff-type', config.staffType);
+      setVal('ctl-staff-count', config.staffCount);
+
+      document.querySelectorAll<HTMLButtonElement>('[data-orient]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.orient === config.orientation);
+      });
+      if (config.pattern !== 'square-grid') {
+        config.gridMode = 'spacing';
+      }
+      document.querySelectorAll<HTMLButtonElement>('[data-grid-mode]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.gridMode === config.gridMode);
+      });
+      if (spacingGroup) {
+        spacingGroup.style.display =
+          config.pattern === 'square-grid' && config.gridMode === 'count' ? 'none' : '';
+      }
+      if (countGroup) {
+        countGroup.style.display =
+          config.pattern === 'square-grid' && config.gridMode === 'count' ? '' : 'none';
+      }
+
+      document.querySelectorAll<HTMLButtonElement>('[data-page-preset]').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.pagePreset) === config.pageCount);
+      });
+
+      const colorEl = document.getElementById('ctl-line-color') as HTMLInputElement | null;
+      if (colorEl) syncInkDots(colorEl.value);
+
+      // Sync top preset switcher bar with current config (e.g. after URL Hash restore)
+      const presetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-preset-id]'));
+      if (presetBtns.length > 0) {
+        let matchedAny = false;
+        presetBtns.forEach((btn) => {
+          try {
+            const patch = JSON.parse(btn.dataset.presetPatch || '{}') as Record<string, unknown>;
+            const cfgRec = config as unknown as Record<string, unknown>;
+            const keys = Object.keys(patch);
+            const isMatch =
+              keys.length > 0 &&
+              keys.every((k) => {
+                const pv = patch[k];
+                const cv = cfgRec[k];
+                if (typeof pv === 'number' && typeof cv === 'number') {
+                  return Math.abs(pv - cv) < 1e-4;
+                }
+                return pv === cv;
+              });
+            btn.classList.toggle('active', isMatch);
+            if (isMatch) matchedAny = true;
+          } catch {
+            btn.classList.remove('active');
+          }
+        });
+        if (!matchedAny) {
+          presetBtns.forEach((btn) => btn.classList.remove('active'));
+        }
+      }
+
+      updatePatternSections();
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    };
+
+    const inkDots = document.querySelectorAll<HTMLButtonElement>('.ink-dot[data-ink-color]');
+    const syncInkDots = (val: string) => {
+      const lower = (val || '').toLowerCase();
+      inkDots.forEach((dot) => {
+        const match = (dot.dataset.inkColor || '').toLowerCase() === lower;
+        dot.classList.toggle('active', match);
+        dot.setAttribute('aria-pressed', String(match));
+      });
+    };
+    inkDots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        if (!dot.dataset.inkColor) return;
+        config.lineColor = dot.dataset.inkColor;
+        if (!config.blueprintStyle) {
+          config.majorLineColor = deriveMajorColor(config.lineColor);
+        }
+        const colorEl = document.getElementById('ctl-line-color') as HTMLInputElement | null;
+        if (colorEl) colorEl.value = config.lineColor;
+        syncInkDots(config.lineColor);
+        render();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-spacing-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        config.spacingValue = Number(btn.dataset.spacingPreset) || 7.1;
+        if (btn.dataset.spacingUnit === 'mm' || btn.dataset.spacingUnit === 'in') {
+          config.unit = btn.dataset.spacingUnit;
+        }
+        syncControlsFromConfig();
+        render();
+      });
+    });
+
+    bindVal('ctl-room-unit', (el) => {
+      config.roomUnit = el.value === 'm' ? 'm' : 'ft';
+      config.unit = config.roomUnit === 'm' ? 'mm' : 'in';
+      config.spacingValue = config.roomUnit === 'm' ? 5 : 0.25;
+      config.majorEvery = config.roomUnit === 'm' ? 2 : 4;
+      if (config.roomUnit === 'm' && (config.floorScaleRatio === 48 || config.floorScaleRatio === 96)) {
+        config.floorScaleRatio = 50;
+      } else if (config.roomUnit === 'ft' && config.floorScaleRatio !== 48 && config.floorScaleRatio !== 96) {
+        config.floorScaleRatio = 48;
+      }
+      syncControlsFromConfig();
+    });
+    bindVal('ctl-floor-scale', (el) => {
+      config.floorScaleRatio = Math.max(10, Number(el.value) || 50);
+    });
+    bindVal('ctl-tiled-enabled', (el) => {
+      config.tiledEnabled = (el as HTMLInputElement).checked;
+    });
+
+    // Orientation buttons
+    document.querySelectorAll<HTMLButtonElement>('[data-orient]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        config.orientation = btn.dataset.orient === 'landscape' ? 'landscape' : 'portrait';
+        document.querySelectorAll('[data-orient]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+    });
+
+    // Grid mode toggle (Fixed Spacing vs Fixed Rows x Cols)
+    document.querySelectorAll<HTMLButtonElement>('[data-grid-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        config.gridMode = btn.dataset.gridMode === 'count' ? 'count' : 'spacing';
+        document.querySelectorAll('[data-grid-mode]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (spacingGroup) spacingGroup.style.display = config.gridMode === 'count' ? 'none' : '';
+        if (countGroup) countGroup.style.display = config.gridMode === 'count' ? '' : 'none';
+        render();
+      });
+    });
+
+    // Fixed rows x cols chips
+    document.querySelectorAll<HTMLButtonElement>('[data-fixed-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [c, r] = (btn.dataset.fixedPreset || '20x20').split('x').map(Number);
+        config.fixedCols = c;
+        config.fixedRows = r;
+        const cEl = document.getElementById('ctl-fixed-cols') as HTMLInputElement | null;
+        const rEl = document.getElementById('ctl-fixed-rows') as HTMLInputElement | null;
+        if (cEl) cEl.value = String(c);
+        if (rEl) rEl.value = String(r);
+        render();
+      });
+    });
+
+    // Batch page count chips
+    document.querySelectorAll<HTMLButtonElement>('[data-page-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const n = Number(btn.dataset.pagePreset) || 1;
+        config.pageCount = n;
+        const el = document.getElementById('ctl-page-count') as HTMLInputElement | null;
+        if (el) el.value = String(n);
+        document.querySelectorAll('[data-page-preset]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+    });
+
+    // Top Preset Switcher Bar (10 Squares/Inch <-> 10x10, A4 templates)
+    document.querySelectorAll<HTMLButtonElement>('[data-preset-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const patch = JSON.parse(btn.dataset.presetPatch || '{}') as Partial<PaperConfig>;
+        config = { ...config, ...patch };
+        document.querySelectorAll('[data-preset-id]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        syncControlsFromConfig();
+        render();
+      });
+    });
+
+    // Copy URL Hash Share Link
+    const shareBtn = document.getElementById('btn-share-hash');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async () => {
+        const hash = encodeConfigToHash(config);
+        window.history.replaceState(null, '', hash);
+        const url = `${window.location.origin}${window.location.pathname}${hash}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          if (shareFeedback) shareFeedback.textContent = 'Shareable hash link copied to clipboard.';
+          emitToast('Share Link Copied', 'Exact sheet configuration saved in URL');
+        } catch {
+          if (shareFeedback) shareFeedback.textContent = 'URL hash updated in address bar.';
+          emitToast('Share Link Updated', 'Copy the URL directly from your address bar');
+        }
+      });
+    }
+
+    // Reset defaults
+    const resetBtn = document.getElementById('btn-reset-defaults');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        config = { ...baseConfig, scaleX: profile.scaleX, scaleY: profile.scaleY };
+        window.history.replaceState(null, '', window.location.pathname);
+        document.querySelectorAll<HTMLButtonElement>('[data-preset-id]').forEach((b, idx) => {
+          b.classList.toggle('active', idx === 0);
+        });
+        syncControlsFromConfig();
+        render();
+        window.dispatchEvent(new Event('resize'));
+        emitToast('Defaults Restored', 'Reset to calibrated page specification');
+      });
+    }
+
+    // Download Vector PDF
+    const dlBtn = document.getElementById('btn-download-pdf') as HTMLButtonElement | null;
+    if (dlBtn) {
+      dlBtn.addEventListener('click', async () => {
+        const prevHtml = dlBtn.innerHTML;
+        dlBtn.disabled = true;
+        dlBtn.textContent = 'Generating Vector PDF...';
+        try {
+          const { generatePaperPdfBytes } = await import('../lib/pdf-export');
+          const bytes = await generatePaperPdfBytes(config);
+          const suffix = config.tiledEnabled ? 'tiled' : `${config.paperSize}-${config.pageCount}p`;
+          triggerBlobDownload(bytes, `${fileSlug}-${suffix}.pdf`);
+          dlBtn.classList.remove('btn-confirmed');
+          void dlBtn.offsetWidth;
+          dlBtn.classList.add('btn-confirmed');
+          window.setTimeout(() => dlBtn.classList.remove('btn-confirmed'), 950);
+          emitToast('Vector PDF Generated', 'Exact 72 pt/in scale · 100% browser-local');
+        } catch {
+          emitToast('PDF Export Failed', 'Please verify your settings and try again');
+        } finally {
+          dlBtn.disabled = false;
+          dlBtn.innerHTML = prevHtml;
+        }
+      });
+    }
+
+    // Print Sheet
+    const printBtn = document.getElementById('btn-print-now');
+    if (printBtn) {
+      printBtn.addEventListener('click', () => {
+        if (config.tiledEnabled || config.pageCount > 1) {
+          emitToast(
+            'Single-Page Browser Print',
+            `Browser print outputs 1 preview sheet. Use Download Vector PDF for all ${
+              config.tiledEnabled ? 'tiled sheets.' : `${config.pageCount} pages.`
+            }`
+          );
+        } else {
+          emitToast('Print Dialog Opened', 'Tip: Set Scale to 100% / Actual Size');
+        }
+        window.print();
+      });
+    }
+
+    syncControlsFromConfig();
+    render();
+  }
+</script>

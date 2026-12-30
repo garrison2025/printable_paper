@@ -1,0 +1,98 @@
+---
+import { getPublishedRelatedPages, type ToolPageSpec } from '../data/pages';
+
+interface Props {
+  page: ToolPageSpec;
+}
+
+const { page } = Astro.props;
+const relatedPages = getPublishedRelatedPages(page.relatedPaths);
+const previewSrc = `/previews/${page.previewKey}.png`;
+const isLandscape = page.defaultConfig.orientation === 'landscape';
+const imgW = isLandscape ? 776 : 600;
+const imgH = isLandscape ? 600 : 776;
+---
+
+<section class="info-grid no-print" aria-label="Specifications and printing guidance">
+  <article class="card">
+    <div class="card-head">
+      <h2>{page.sectionHeadings.specs}</h2>
+      <span class="card-tag">SPEC · {String(page.id).padStart(2, '0')}</span>
+    </div>
+    <table class="spec-table">
+      <tbody>
+        {page.exactSpecs.map((row) => (
+          <tr>
+            <th scope="row">{row.label}</th>
+            <td>{row.value}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="card-editorial-note">{page.editorialNote}</p>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <h2>{page.sectionHeadings.useCases}</h2>
+      <span class="card-tag">USE · {String(page.id).padStart(2, '0')}</span>
+    </div>
+    <ul class="usecase-list">
+      {page.useCases.map((uc) => (
+        <li>
+          <strong>{uc.title}:</strong> {uc.detail}
+        </li>
+      ))}
+    </ul>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <h2>{page.sectionHeadings.preview}</h2>
+      <span class="card-tag">PNG · {imgW}×{imgH}</span>
+    </div>
+    <figure class="static-preview-figure">
+      <img
+        src={previewSrc}
+        alt={page.imageAlt}
+        width={imgW}
+        height={imgH}
+        loading="lazy"
+        decoding="async"
+      />
+      <figcaption>{page.previewCaption}</figcaption>
+    </figure>
+  </article>
+
+  <article class="card">
+    <div class="card-head">
+      <h2>{page.sectionHeadings.printing}</h2>
+      <span class="card-tag">PRINT · {page.defaultConfig.paperSize.toUpperCase()}</span>
+    </div>
+    <ul class="tips-list">
+      {page.printingTips.map((tip) => (
+        <li>{tip}</li>
+      ))}
+    </ul>
+    <p class="card-callout">
+      {page.calibrationCallout}{' '}
+      {page.path !== '/print-calibration/' && (
+        <a href="/print-calibration/">Open calibration sheet &rarr;</a>
+      )}
+    </p>
+  </article>
+</section>
+
+{relatedPages.length > 0 && (
+  <section class="related-section no-print" aria-label="Related printable paper tools">
+    <h2>{page.sectionHeadings.related}</h2>
+    <div class="related-grid">
+      {relatedPages.map((rel) => (
+        <a href={rel.path} class="related-card">
+          <strong>{rel.shortName}</strong>
+          <span>{rel.primaryKeyword}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+)}

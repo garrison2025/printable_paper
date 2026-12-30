@@ -1,0 +1,355 @@
+---
+import { buildPaperScene, renderSceneToSvg } from '../lib/paper-renderer';
+import { PAPER_SIZES } from '../lib/units';
+import type { ToolPageSpec } from '../data/pages';
+
+interface Props {
+  page: ToolPageSpec;
+}
+
+const { page } = Astro.props;
+const initialScene = buildPaperScene(page.defaultConfig, 0);
+const initialSvg = renderSceneToSvg(initialScene, page.imageAlt);
+---
+
+<div class="studio-workspace" id="calibration-studio-root">
+  <aside class="controls-panel no-print" aria-label="Printer calibration controls">
+    <div class="control-group">
+      <p class="control-group-title cal-step-title">
+        <span class="cal-step-badge">01</span>
+        Print 100% Calibration Sheet
+      </p>
+      <div class="field">
+        <label for="cal-paper-size">Paper Size</label>
+        <select id="cal-paper-size">
+          {Object.values(PAPER_SIZES).map((ps) => (
+            <option value={ps.id} selected={ps.id === 'letter'}>{ps.label}</option>
+          ))}
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-download-cal-pdf">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 2.5v8m0 0l-3-3m3 3l3-3M2.5 13h11" />
+        </svg>
+        Download Calibration Sheet PDF
+      </button>
+      <p class="cal-note">
+        Print at <strong>100% / Actual Size</strong> (never Fit to Page), then measure the printed X and Y bars with a metal ruler.
+      </p>
+    </div>
+
+    <div class="control-group">
+      <p class="control-group-title cal-step-title">
+        <span class="cal-step-badge">02</span>
+        Enter Measured Ruler Lengths
+      </p>
+      <div class="field">
+        <label for="cal-printer-name">Printer Profile Name</label>
+        <input id="cal-printer-name" type="text" value="Office Laser Printer" placeholder="e.g. HP LaserJet Pro" />
+      </div>
+      <div class="field">
+        <label for="cal-target-unit">Reference Bar Used</label>
+        <select id="cal-target-unit">
+          <option value="mm">100.0 mm Metric Bar (valid: 90.91–111.11 mm)</option>
+          <option value="in">4.00 in Imperial Bar (valid: 3.64–4.44 in)</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="cal-measured-x">Measured X (Horizontal)</label>
+          <input id="cal-measured-x" type="number" step="0.1" value="100.0" />
+        </div>
+        <div class="field">
+          <label for="cal-measured-y">Measured Y (Vertical)</label>
+          <input id="cal-measured-y" type="number" step="0.1" value="100.0" />
+        </div>
+      </div>
+
+      <div id="cal-calc-result" class="alert-banner alert-ok tabular">
+        Compensation: X 100.00% · Y 100.00%
+      </div>
+
+      <div class="cal-gauge-box" aria-hidden="true">
+        <div class="cal-gauge-row">
+          <span>X Scale</span>
+          <div class="cal-gauge-track"><div class="cal-gauge-fill" id="cal-gauge-x" style="width:50%;"></div></div>
+          <span class="cal-gauge-pct" id="cal-gauge-x-val">100.0%</span>
+        </div>
+        <div class="cal-gauge-row">
+          <span>Y Scale</span>
+          <div class="cal-gauge-track"><div class="cal-gauge-fill" id="cal-gauge-y" style="width:50%;"></div></div>
+          <span class="cal-gauge-pct" id="cal-gauge-y-val">100.0%</span>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-save-profile">
+          Save &amp; Activate Profile
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-100">
+          Reset to 100%
+        </button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <p class="control-group-title cal-step-title">
+        <span class="cal-step-badge">03</span>
+        Saved Printer Profiles
+      </p>
+      <div id="cal-profiles-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </aside>
+
+  <section class="preview-stage" aria-label="Calibration ruler preview">
+    <div class="stage-toolbar no-print">
+      <div class="metrics-strip">
+        <span class="live-badge"><span class="live-dot"></span>CALIBRATION</span>
+        <span class="metric-pill calibrated" id="cal-active-badge">Active: Default (100% Uncalibrated)</span>
+        <span class="metric-pill">Bounds: 90%–110%</span>
+      </div>
+      <div class="stage-actions">
+        <a href="/" class="btn btn-stage-ghost btn-sm">Open Graph Paper Generator →</a>
+      </div>
+    </div>
+    <div class="paper-frame">
+      <div class="paper-sheet-wrap" id="cal-svg-wrap" set:html={initialSvg} />
+    </div>
+  </section>
+</div>
+
+<script>
+  import { buildPaperScene, renderSceneToSvg } from '../lib/paper-renderer';
+  import { triggerBlobDownload } from '../lib/download';
+  import {
+    deletePrinterProfile,
+    detectRegionalDefaults,
+    getActivePrinterProfile,
+    loadCalibrationState,
+    resetActiveCalibration,
+    setActivePrinterProfile,
+    upsertPrinterProfile,
+  } from '../lib/calibration';
+  import {
+    computeScaleFactor,
+    DEFAULT_PAPER_CONFIG,
+    type PaperSizeId,
+    type Unit,
+  } from '../lib/units';
+
+  const paperSelect = document.getElementById('cal-paper-size') as HTMLSelectElement | null;
+  const nameInput = document.getElementById('cal-printer-name') as HTMLInputElement | null;
+  const unitSelect = document.getElementById('cal-target-unit') as HTMLSelectElement | null;
+  const measXInput = document.getElementById('cal-measured-x') as HTMLInputElement | null;
+  const measYInput = document.getElementById('cal-measured-y') as HTMLInputElement | null;
+  const calcResultEl = document.getElementById('cal-calc-result');
+  const profilesListEl = document.getElementById('cal-profiles-list');
+  const activeBadgeEl = document.getElementById('cal-active-badge');
+  const svgWrapEl = document.getElementById('cal-svg-wrap');
+  const dlBtn = document.getElementById('btn-download-cal-pdf') as HTMLButtonElement | null;
+  const saveBtn = document.getElementById('btn-save-profile') as HTMLButtonElement | null;
+  const resetBtn = document.getElementById('btn-reset-100') as HTMLButtonElement | null;
+  const gaugeX = document.getElementById('cal-gauge-x') as HTMLElement | null;
+  const gaugeY = document.getElementById('cal-gauge-y') as HTMLElement | null;
+  const gaugeXVal = document.getElementById('cal-gauge-x-val');
+  const gaugeYVal = document.getElementById('cal-gauge-y-val');
+
+  const emitToast = (title: string, detail?: string) => {
+    window.dispatchEvent(new CustomEvent('korab:toast', { detail: { title, detail } }));
+  };
+
+  const getTarget = (): { unit: Unit; length: number } => {
+    const u = unitSelect?.value === 'in' ? 'in' : 'mm';
+    return { unit: u, length: u === 'in' ? 4 : 100 };
+  };
+
+  const updateGauges = (fx: number, fy: number) => {
+    const pctX = Math.max(0, Math.min(100, ((fx - 0.9) / 0.2) * 100));
+    const pctY = Math.max(0, Math.min(100, ((fy - 0.9) / 0.2) * 100));
+    if (gaugeX) gaugeX.style.width = `${pctX.toFixed(1)}%`;
+    if (gaugeY) gaugeY.style.width = `${pctY.toFixed(1)}%`;
+    if (gaugeXVal) gaugeXVal.textContent = `${(fx * 100).toFixed(1)}%`;
+    if (gaugeYVal) gaugeYVal.textContent = `${(fy * 100).toFixed(1)}%`;
+  };
+
+  const loadProfileIntoForm = (prof: ReturnType<typeof getActivePrinterProfile>) => {
+    if (nameInput) {
+      nameInput.value =
+        prof.id === 'default-uncalibrated' ? 'Office Laser Printer' : prof.name;
+    }
+    if (unitSelect) unitSelect.value = prof.targetUnit === 'in' ? 'in' : 'mm';
+    if (measXInput) measXInput.value = String(prof.measuredX);
+    if (measYInput) measYInput.value = String(prof.measuredY);
+    evaluateInputs();
+  };
+
+  const renderPreview = () => {
+    const paperSize = (paperSelect?.value || 'letter') as PaperSizeId;
+    const scene = buildPaperScene({ ...DEFAULT_PAPER_CONFIG, pattern: 'calibration', paperSize }, 0);
+    if (svgWrapEl) svgWrapEl.innerHTML = renderSceneToSvg(scene, 'Printer calibration ruler sheet');
+  };
+
+  const evaluateInputs = () => {
+    const { length, unit } = getTarget();
+    const mx = Number(measXInput?.value);
+    const my = Number(measYInput?.value);
+    const resX = computeScaleFactor(length, mx);
+    const resY = computeScaleFactor(length, my);
+
+    if (calcResultEl) {
+      if (!resX.valid || !resY.valid) {
+        calcResultEl.className = 'alert-banner alert-error tabular';
+        calcResultEl.textContent =
+          resX.errorMessage ||
+          resY.errorMessage ||
+          `Enter measurements between ${resX.minMeasured} and ${resX.maxMeasured} ${unit}.`;
+      } else {
+        calcResultEl.className = 'alert-banner alert-ok tabular';
+        calcResultEl.textContent = `Compensation: X ${resX.percent.toFixed(2)}% (×${resX.factor.toFixed(4)}) · Y ${resY.percent.toFixed(2)}% (×${resY.factor.toFixed(4)})`;
+      }
+    }
+    updateGauges(resX.factor, resY.factor);
+    if (saveBtn) saveBtn.disabled = !resX.valid || !resY.valid;
+    return { resX, resY, length, unit };
+  };
+
+  const renderProfiles = () => {
+    const state = loadCalibrationState();
+    const active = getActivePrinterProfile();
+    if (activeBadgeEl) {
+      activeBadgeEl.textContent = `Active: ${active.name} (X ${(active.scaleX * 100).toFixed(2)}% / Y ${(active.scaleY * 100).toFixed(2)}%)`;
+    }
+    if (!profilesListEl) return;
+    profilesListEl.innerHTML = '';
+    for (const prof of state.profiles) {
+      const row = document.createElement('div');
+      row.style.cssText =
+        'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border-hairline); border-radius:6px; background:var(--bg-canvas);';
+      const isCurrent = prof.id === state.activeProfileId;
+
+      const info = document.createElement('div');
+      info.style.cssText = 'font-size:0.82rem; min-width:0;';
+      const titleEl = document.createElement('strong');
+      titleEl.style.cssText = 'display:block; color:var(--brand-primary);';
+      titleEl.textContent = prof.name;
+      const metaEl = document.createElement('span');
+      metaEl.className = 'tabular';
+      metaEl.style.color = 'var(--ink-secondary)';
+      metaEl.textContent = `X ${(prof.scaleX * 100).toFixed(2)}% · Y ${(prof.scaleY * 100).toFixed(2)}%`;
+      info.appendChild(titleEl);
+      info.appendChild(metaEl);
+
+      const actions = document.createElement('div');
+      actions.style.cssText = 'display:flex; gap:6px; flex-shrink:0;';
+
+      const useBtn = document.createElement('button');
+      useBtn.type = 'button';
+      useBtn.className = isCurrent ? 'chip-btn active' : 'chip-btn';
+      useBtn.textContent = isCurrent ? 'Active' : 'Use';
+      useBtn.addEventListener('click', () => {
+        setActivePrinterProfile(prof.id);
+        loadProfileIntoForm(prof);
+        renderProfiles();
+      });
+      actions.appendChild(useBtn);
+
+      if (prof.id !== 'default-uncalibrated') {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'chip-btn';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', () => {
+          deletePrinterProfile(prof.id);
+          loadProfileIntoForm(getActivePrinterProfile());
+          renderProfiles();
+        });
+        actions.appendChild(delBtn);
+      }
+
+      row.appendChild(info);
+      row.appendChild(actions);
+      profilesListEl.appendChild(row);
+    }
+  };
+
+  unitSelect?.addEventListener('change', () => {
+    const { length } = getTarget();
+    if (measXInput) measXInput.value = String(length);
+    if (measYInput) measYInput.value = String(length);
+    evaluateInputs();
+  });
+
+  paperSelect?.addEventListener('change', renderPreview);
+  measXInput?.addEventListener('input', evaluateInputs);
+  measYInput?.addEventListener('input', evaluateInputs);
+
+  const makePrinterProfileId = (name: string): string => {
+    const normalized = name.trim().toLowerCase();
+    const ascii = normalized.replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    let hash = 2166136261;
+    for (let i = 0; i < normalized.length; i++) {
+      hash ^= normalized.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const hex = (hash >>> 0).toString(16).padStart(8, '0');
+    return ascii ? `printer_${ascii}_${hex}` : `printer_${hex}`;
+  };
+
+  saveBtn?.addEventListener('click', () => {
+    const { resX, resY, length, unit } = evaluateInputs();
+    if (!resX.valid || !resY.valid) return;
+    const rawName = (nameInput?.value || '').trim() || 'My Printer';
+    const id = makePrinterProfileId(rawName);
+    upsertPrinterProfile({
+      id,
+      name: rawName,
+      targetUnit: unit,
+      targetLength: length,
+      measuredX: Number(measXInput?.value) || length,
+      measuredY: Number(measYInput?.value) || length,
+      scaleX: resX.factor,
+      scaleY: resY.factor,
+      updatedAt: new Date().toISOString().slice(0, 10),
+    });
+    renderProfiles();
+    emitToast('Printer Profile Saved', `${rawName} active across all 32 tools`);
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    resetActiveCalibration();
+    loadProfileIntoForm(getActivePrinterProfile());
+    renderProfiles();
+    emitToast('Reset to 100%', 'Uncalibrated default profile activated');
+  });
+
+  dlBtn?.addEventListener('click', async () => {
+    const paperSize = (paperSelect?.value || 'letter') as PaperSizeId;
+    const prevHtml = dlBtn.innerHTML;
+    dlBtn.disabled = true;
+    dlBtn.textContent = 'Generating Calibration PDF...';
+    try {
+      const { generatePaperPdfBytes } = await import('../lib/pdf-export');
+      const bytes = await generatePaperPdfBytes({
+        ...DEFAULT_PAPER_CONFIG,
+        pattern: 'calibration',
+        paperSize,
+        scaleX: 1,
+        scaleY: 1,
+      });
+      triggerBlobDownload(bytes, `printer-calibration-sheet-${paperSize}.pdf`);
+      emitToast('Calibration Sheet Ready', 'Print at 100% and measure X / Y bars');
+    } catch {
+      emitToast('Download Failed', 'Could not generate calibration PDF');
+    } finally {
+      dlBtn.disabled = false;
+      dlBtn.innerHTML = prevHtml;
+    }
+  });
+
+  if (paperSelect) {
+    paperSelect.value = detectRegionalDefaults().defaultPaperSize === 'a4' ? 'a4' : 'letter';
+  }
+  renderPreview();
+  loadProfileIntoForm(getActivePrinterProfile());
+  renderProfiles();
+</script>
