@@ -89,6 +89,7 @@ const showGridControlsEver =
             </select>
           </div>
         </div>
+        <label class="checkbox-row"><input type="checkbox" id="show-room" checked /> Draw room boundary and scale</label>
         <div id="floor-fit-status" class="alert-banner alert-ok tabular">
           Checking room fit against sheet dimensions...
         </div>
@@ -101,6 +102,11 @@ const showGridControlsEver =
 
     <div class="control-group">
       <p class="control-group-title">Paper &amp; Orientation</p>
+      <div class="chip-row">
+        <button type="button" class="chip-btn" data-quick-size="letter">Letter</button>
+        <button type="button" class="chip-btn" data-quick-size="a4">A4</button>
+        <button type="button" class="chip-btn" data-quick-size="a3">A3</button>
+      </div>
       <div class="field">
         <label for="ctl-paper-size">Paper Size</label>
         <select id="ctl-paper-size">
@@ -441,11 +447,11 @@ const showGridControlsEver =
         <div class="field-row">
           <div class="field">
             <label for="ctl-margin">Margin (mm)</label>
-            <input id="ctl-margin" type="number" min="0" max="40" step="0.5" value={page.defaultConfig.marginMm} />
+            <input id="ctl-margin" type="number" min="0" max="50" step="0.5" value={page.defaultConfig.marginMm} />
           </div>
           <div class="field">
             <label for="ctl-binding">Binding (mm)</label>
-            <input id="ctl-binding" type="number" min="0" max="35" step="1" value={page.defaultConfig.bindingMarginMm} />
+            <input id="ctl-binding" type="number" min="0" max="40" step="1" value={page.defaultConfig.bindingMarginMm} />
           </div>
         </div>
         <label class="checkbox-row">
@@ -515,6 +521,12 @@ const showGridControlsEver =
           Reset
         </button>
       </div>
+      <details>
+        <summary>Favorites &amp; recent downloads</summary>
+        <button type="button" class="chip-btn" id="favorite">Save current settings</button>
+        <button type="button" class="chip-btn" id="clear-library">Clear list</button>
+        <div id="saved-paper-list" aria-live="polite"></div>
+      </details>
       <span id="share-feedback" style="font-size:0.78rem; color:var(--brand-green); min-height:1em;"></span>
     </div>
   </aside>
@@ -539,7 +551,7 @@ const showGridControlsEver =
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          Download Vector PDF
+          <span class="wide-download">Download Vector PDF</span><span id="download-label">Download PDF</span>
         </button>
         <button type="button" class="btn btn-secondary" id="btn-print-now">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -552,6 +564,19 @@ const showGridControlsEver =
       </div>
     </div>
 
+    <div class="no-print export-summary" aria-live="polite">
+      <span id="export-spec"></span>
+      <div id="tile-map" hidden></div>
+      <div id="export-warning"></div>
+    </div>
+    <div class="no-print export-dock">
+
+      <div id="pdf-job" hidden>
+        <progress id="pdf-progress" max="1" value="0"></progress>
+        <span role="status" id="pdf-label"></span>
+        <button type="button" class="chip-btn" id="cancel-pdf">Cancel</button>
+      </div>
+    </div>
     <div id="margin-warning-box" class="alert-banner alert-warn no-print" style="display:none;"></div>
 
     <div class="paper-frame">
@@ -581,7 +606,7 @@ const showGridControlsEver =
     saveUserPrefs,
   } from '../lib/calibration';
   import {
-    computeFloorPlanFit,
+    planLayout,
     decodeConfigFromHash,
     encodeConfigToHash,
     getPageDimensionsPt,
@@ -610,6 +635,11 @@ const showGridControlsEver =
       scaleX: profile.scaleX,
       scaleY: profile.scaleY,
     });
+    if (isGenericPaperPage && !location.hash && config.unit !== regionalPrefs.defaultUnit) {
+      config.spacingValue = +(config.spacingValue * (config.unit === 'in' ? 25.4 : 1/25.4)).toFixed(6);
+      config.unit = regionalPrefs.defaultUnit;
+    }
+    if (!isFloorPlan) delete config.showRoom;
     config.scaleX = profile.scaleX;
     config.scaleY = profile.scaleY;
 
@@ -705,11 +735,26 @@ const showGridControlsEver =
       styleEl.textContent = `@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; }`;
     };
 
+
+    const download = document.querySelector<HTMLButtonElement>('#btn-download-pdf')!;
+    const print = document.querySelector<HTMLButtonElement>('#btn-print-now')!;
+    const job = document.getElementById('pdf-job')!;
+    // Keep the fixed progress controls outside the animated, clipped workspace.
+    document.body.append(job.parentElement!);
+    const progress = document.querySelector<HTMLProgressElement>('#pdf-progress')!;
+    const label = document.getElementById('pdf-label')!;
+    let busy = false;
+    let cancelled = false;
+    let pages = 1;
+
+    document.getElementById('cancel-pdf')!.onclick = () => { cancelled = true; };
     const render = () => {
+      if (config.pattern !== 'square-grid') config.tiledEnabled = false;
       const scene = buildPaperScene(config, 0);
       const dims = getPageDimensionsPt(config.paperSize, config.orientation);
       ensureDynamicPrintPageStyle(dims.widthMm, dims.heightMm);
       if (svgWrap) {
+        svgWrap.style.setProperty('--print-origin', `${scene.usableCenterXPt / scene.widthPt * 100}% ${scene.usableCenterYPt / scene.heightPt * 100}%`);
         svgWrap.innerHTML = renderSceneToSvg(scene, fileSlug);
         svgWrap.style.setProperty('--print-scale-x', String(config.pattern === 'calibration' ? 1 : config.scaleX));
         svgWrap.style.setProperty('--print-scale-y', String(config.pattern === 'calibration' ? 1 : config.scaleY));
@@ -722,29 +767,37 @@ const showGridControlsEver =
         opacityValEl.textContent = `${Math.round((config.opacity ?? 0.85) * 100)}%`;
       }
       const needsFit = isFloorPlan || config.tiledEnabled;
-      const cellMm =
-        config.gridMode === 'spacing'
-          ? config.unit === 'in'
-            ? config.spacingValue * 25.4
-            : config.spacingValue
-          : config.roomUnit === 'm'
-            ? 5
-            : 6.35;
-      const fit = needsFit
-        ? computeFloorPlanFit(
-            config.roomWidth,
-            config.roomLength,
-            config.roomUnit,
-            config.paperSize,
-            config.orientation,
-            Math.max(10, config.marginMm),
-            config.floorScaleRatio,
-            config.tileOverlapMm,
-            cellMm,
-            config.scaleX,
-            config.scaleY
-          )
-        : null;
+      const fit = needsFit ? planLayout(config) : null;
+      pages = config.tiledEnabled && fit ? fit.totalTiles : config.pageCount;
+      const error = config.tiledEnabled && fit ? fit.error :
+        config.showRoom && fit && !fit.fitsSinglePage ? 'Room exceeds one sheet. Enable tiling, change scale or hide the boundary.' : '';
+      const note = error || (pages > 50 ? 'Large export. Keep this tab open while the PDF is prepared.' : '');
+      document.getElementById('export-warning')!.textContent = note;
+      const grid = config.pattern === 'square-grid' ? ` · ${+(config.tiledEnabled && fit ? fit.cellPt * 25.4 / 72 : scene.metrics.cellMm).toFixed(4)} mm grid` : '';
+      document.getElementById('export-spec')!.textContent =
+        `${config.paperSize.toUpperCase()} · ${config.orientation}${grid} · ${pages} ${pages === 1 ? 'sheet' : 'sheets'}`;
+      const map = document.getElementById('tile-map')!;
+      map.replaceChildren();
+      map.hidden = !config.tiledEnabled || !!error;
+      if (!map.hidden && fit) {
+        const info = document.createElement('small');
+        info.textContent = `Assembly order · ${fit.tiledRows} rows × ${fit.tiledCols} columns · ${+(fit.overlapCells * fit.cellPt * 25.4 / 72).toFixed(2)} mm overlap · symmetric margins`;
+        map.append(info);
+        const tiles = document.createElement('div');
+        tiles.className = 'tile-order';
+        tiles.style.gridTemplateColumns = `repeat(${fit.tiledCols}, minmax(54px,1fr))`;
+        for (let i = 0; i < pages; i++) {
+          const tile = document.createElement('span');
+          tile.textContent = `R${1+Math.floor(i/fit.tiledCols)}-C${1+i%fit.tiledCols}`;
+          tile.style.aspectRatio = String(dims.widthPt / dims.heightPt);
+          tiles.append(tile);
+        }
+        map.append(tiles);
+      }
+      download.disabled = busy || !!error;
+      document.getElementById('download-label')!.textContent = busy ? 'Generating…' : error ? 'Check settings' : `PDF · ${config.paperSize.toUpperCase()} · ${pages}p`;
+      download.title = error || 'Download Vector PDF';
+      print.disabled = busy || !!error;
 
       if (summaryEl) {
         summaryEl.textContent =
@@ -768,7 +821,7 @@ const showGridControlsEver =
         } else {
           fitEl.className = 'alert-banner alert-warn tabular';
           const rec = fit.recommendedScale ? ` Recommended single-page scale: ${fit.recommendedScale.label}.` : '';
-          fitEl.textContent = `Exceeds 1 sheet (${fit.drawingWidthMm} × ${fit.drawingLengthMm} mm). Enable Tiled Export for ${fit.tiledRows}×${fit.tiledCols} (${fit.totalTiles} sheets).${rec}`;
+          fitEl.textContent = `Exceeds 1 sheet (${fit.drawingWidthMm} × ${fit.drawingLengthMm} mm). ${config.tiledEnabled ? 'Tiled export uses' : 'Enable Tiled Export for'} ${fit.tiledRows}×${fit.tiledCols} (${fit.totalTiles} sheets).${rec}`;
         }
       }
 
@@ -788,6 +841,7 @@ const showGridControlsEver =
       });
       el.addEventListener('change', () => {
         handler(el);
+        if (el instanceof HTMLInputElement && el.type === 'number') syncControlsFromConfig();
         render();
       });
     };
@@ -913,11 +967,12 @@ const showGridControlsEver =
     });
 
     // Floor plan controls
+    bindVal('show-room', el => { config.showRoom = (el as HTMLInputElement).checked; });
     bindVal('ctl-room-w', (el) => {
-      config.roomWidth = Math.max(1, Number(el.value) || 10);
+      config.roomWidth = Math.min(500, Math.max(1, Number(el.value) || 10));
     });
     bindVal('ctl-room-l', (el) => {
-      config.roomLength = Math.max(1, Number(el.value) || 8);
+      config.roomLength = Math.min(500, Math.max(1, Number(el.value) || 8));
     });
     const spacingGroup = document.getElementById('group-spacing-inputs');
     const countGroup = document.getElementById('group-count-inputs');
@@ -953,6 +1008,7 @@ const showGridControlsEver =
       setVal('ctl-room-l', config.roomLength);
       setVal('ctl-room-unit', config.roomUnit);
       setVal('ctl-floor-scale', config.floorScaleRatio);
+      setChecked('show-room', !!config.showRoom);
       setChecked('ctl-tiled-enabled', config.tiledEnabled);
       setVal('ctl-hex-orient', config.hexOrientation);
       setVal('ctl-polar-step', config.polarAngleStep);
@@ -1172,31 +1228,101 @@ const showGridControlsEver =
       });
     }
 
-    // Download Vector PDF
-    const dlBtn = document.getElementById('btn-download-pdf') as HTMLButtonElement | null;
-    if (dlBtn) {
-      dlBtn.addEventListener('click', async () => {
-        const prevHtml = dlBtn.innerHTML;
-        dlBtn.disabled = true;
-        dlBtn.textContent = 'Generating Vector PDF...';
-        try {
-          const { generatePaperPdfBytes } = await import('../lib/pdf-export');
-          const bytes = await generatePaperPdfBytes(config);
-          const suffix = config.tiledEnabled ? 'tiled' : `${config.paperSize}-${config.pageCount}p`;
-          triggerBlobDownload(bytes, `${fileSlug}-${suffix}.pdf`);
-          dlBtn.classList.remove('btn-confirmed');
-          void dlBtn.offsetWidth;
-          dlBtn.classList.add('btn-confirmed');
-          window.setTimeout(() => dlBtn.classList.remove('btn-confirmed'), 950);
-          emitToast('Vector PDF Generated', 'Exact 72 pt/in scale · 100% browser-local');
-        } catch {
-          emitToast('PDF Export Failed', 'Please verify your settings and try again');
-        } finally {
-          dlBtn.disabled = false;
-          dlBtn.innerHTML = prevHtml;
+    root.querySelectorAll<HTMLButtonElement>('[data-quick-size]').forEach(b => {
+      b.onclick = () => {
+        const size = document.querySelector<HTMLSelectElement>('#ctl-paper-size')!;
+        size.value = b.dataset.quickSize!;
+        size.dispatchEvent(new Event('change'));
+      };
+    });
+    const list = document.getElementById('saved-paper-list')!;
+    type Entry = { key: string; title: string; favorite: boolean };
+    const library = async (entry?: Entry | 'clear') => {
+      try {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const req = indexedDB.open('gridsheet_paper_library', 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('settings');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        const tx = db.transaction('settings', 'readwrite');
+        const store = tx.objectStore('settings');
+        const req = store.get(fileSlug);
+        let rows: Entry[] = [];
+        req.onsuccess = () => {
+          rows = req.result || [];
+          if (entry === 'clear') rows = [];
+          else if (entry) {
+            const others = rows.filter(r => r.key !== entry.key || r.favorite !== entry.favorite);
+            rows = [entry, ...others].filter(r => r.favorite).slice(0, 20)
+              .concat([entry, ...others].filter(r => !r.favorite).slice(0, 5));
+          }
+          if (entry) store.put(rows, fileSlug);
+        };
+        db.close();
+        await new Promise<void>((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onabort = () => reject(tx.error);
+        });
+        list.replaceChildren();
+        for (const row of rows) {
+          const button = document.createElement('button');
+          button.className = 'chip-btn';
+          button.textContent = (row.favorite ? 'Favorite · ' : 'Recent · ') + row.title;
+          button.onclick = () => {
+            config = decodeConfigFromHash(row.key, {...baseConfig, scaleX: profile.scaleX, scaleY: profile.scaleY});
+            history.replaceState(null, '', row.key);
+            syncControlsFromConfig();
+            render();
+          };
+          list.append(button);
         }
-      });
-    }
+        if (!rows.length) list.textContent = 'No saved settings for this paper.';
+      } catch { list.textContent = 'Storage unavailable. Use Share Link to keep settings.'; }
+    };
+    const remember = (c: PaperConfig, favorite: boolean) => library({
+      favorite, key: encodeConfigToHash(c),
+      title: `${c.paperSize.toUpperCase()} · ${c.orientation} · ${c.gridMode === 'count' ? c.fixedCols + '×' + c.fixedRows : c.spacingValue + c.unit} · ${c.tiledEnabled ? 'tiled' : c.pageCount + 'p'}`
+    });
+    document.getElementById('favorite')!.onclick = () => { void remember(config, true); };
+    document.getElementById('clear-library')!.onclick = () => { if (confirm('Clear favorites and recent settings for this paper?')) void library('clear'); };
+    void library();
+
+    // Download Vector PDF
+    download.onclick = async () => {
+      if (busy || download.disabled) return;
+      if (pages > 100 && !confirm(`Generate ${pages} sheets? This can use substantial memory.`)) return;
+      const request = { ...config };
+      cancelled = false;
+      busy = true;
+      progress.max = pages;
+      progress.value = 0;
+      label.textContent = 'Preparing PDF…';
+      job.hidden = false;
+      render();
+      try {
+        const { generatePaperPdfBytes } = await import('../lib/pdf-export');
+        const bytes = await generatePaperPdfBytes(request, async (n, total) => {
+          progress.value = n;
+          label.textContent = `Sheet ${n} of ${total}`;
+          if (total > 1) await new Promise(resolve => setTimeout(resolve, 10));
+          if (cancelled) throw new Error('Cancelled');
+        });
+        if (!cancelled) {
+          const suffix = request.tiledEnabled ? 'tiled' : `${request.paperSize}-${request.pageCount}p`;
+          triggerBlobDownload(bytes, `${fileSlug}-${suffix}.pdf`);
+          void remember(request, false);
+          emitToast('Vector PDF Generated', 'Print at Actual Size / 100%');
+        }
+      } catch {
+        if (!cancelled) emitToast('PDF Export Failed', 'Try fewer sheets or check your settings.');
+      } finally {
+        if (cancelled) emitToast('Export cancelled');
+        job.hidden = true;
+        busy = false;
+        render();
+      }
+    };
 
     // Print Sheet
     const printBtn = document.getElementById('btn-print-now');

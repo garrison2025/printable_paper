@@ -23,6 +23,10 @@ if (!fs.existsSync(DIST)) {
 }
 
 const { PUBLISHED_TOOL_PAGES, COMPLIANCE_PATHS } = await loadTsModule('src/data/pages.ts');
+import { createHash } from 'node:crypto';
+const { previewSize } = await loadTsModule('src/lib/units.ts');
+const seenImages = new Set();
+const origin = (process.env.SITE_URL || 'https://example.com').replace(/\/+$/, '');
 const errors = [];
 
 const allExpectedPaths = [...PUBLISHED_TOOL_PAGES.map((p) => p.path), ...COMPLIANCE_PATHS];
@@ -76,6 +80,8 @@ for (const route of allExpectedPaths) {
   }
   const html = fs.readFileSync(htmlFile, 'utf8');
 
+  const robots = process.env.SITE_INDEXABLE === 'true' ? 'index, follow' : 'noindex, nofollow';
+  if (!html.includes(`<meta name="robots" content="${robots}"`)) errors.push('Wrong robots on ' + route);
   const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
   if (!titleMatch) {
     errors.push(`Missing <title> on ${route}`);
@@ -113,7 +119,7 @@ for (const route of allExpectedPaths) {
   }
 
   const canonicalMatch = html.match(/<link\s+rel="canonical"\s+href="([^"]+)"/i);
-  if (!canonicalMatch || !canonicalMatch[1].endsWith(route)) {
+  if (!canonicalMatch || canonicalMatch[1] !== origin + route) {
     errors.push(`Canonical mismatch on ${route}: got ${canonicalMatch?.[1] || 'none'}`);
   }
 
@@ -207,8 +213,14 @@ for (const tp of PUBLISHED_TOOL_PAGES) {
     errors.push(`Invalid PNG signature: /previews/${tp.previewKey}.png`);
     continue;
   }
+  const digest = createHash('sha256').update(buf).digest('hex');
+  if (seenImages.has(digest)) errors.push('Duplicate preview: ' + tp.path);
+  seenImages.add(digest);
   const width = buf.readUInt32BE(16);
   const height = buf.readUInt32BE(20);
+  const expected = previewSize(tp.defaultConfig);
+  if (width !== expected.width || height !== expected.height || Math.min(width, height) < 1200)
+    errors.push('Incorrect image dimensions: ' + tp.path);
   const expectLandscape = tp.defaultConfig.orientation === 'landscape';
   if (expectLandscape && width <= height) {
     errors.push(`Orientation mismatch for /previews/${tp.previewKey}.png: expected landscape, got ${width}x${height}`);

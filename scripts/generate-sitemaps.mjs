@@ -11,7 +11,7 @@ const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DEFAULT_ORIGIN = ['https:', '', 'example.com'].join('/');
 const SITE_URL = (process.env.SITE_URL || DEFAULT_ORIGIN).replace(/\/+$/, '');
-const TODAY = new Date().toISOString().slice(0, 10);
+
 
 const SITEMAP_NS = ['http:', '', 'www.sitemaps.org', 'schemas', 'sitemap', '0.9'].join('/');
 const IMAGE_NS = ['http:', '', 'www.google.com', 'schemas', 'sitemap-image', '1.1'].join('/');
@@ -31,11 +31,11 @@ const escXml = (s) =>
 const urlEntries = [
   ...PUBLISHED_TOOL_PAGES.map(
     (p) =>
-      `  <url>\n    <loc>${SITE_URL}${p.path}</loc>\n    <lastmod>${TODAY}</lastmod>\n    <priority>${p.path === '/' ? '1.0' : '0.8'}</priority>\n  </url>`
+      `  <url>\n    <loc>${SITE_URL}${p.path}</loc>\n    <priority>${p.path === '/' ? '1.0' : '0.8'}</priority>\n  </url>`
   ),
   ...COMPLIANCE_PATHS.map(
     (cp) =>
-      `  <url>\n    <loc>${SITE_URL}${cp}</loc>\n    <lastmod>${TODAY}</lastmod>\n    <priority>0.3</priority>\n  </url>`
+      `  <url>\n    <loc>${SITE_URL}${cp}</loc>\n    <priority>0.3</priority>\n  </url>`
   ),
 ];
 

@@ -13,6 +13,7 @@ const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, 'public', 'previews');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
+const { previewSize } = await loadTsModule('src/lib/units.ts');
 const { TOOL_PAGES } = await loadTsModule('src/data/pages.ts');
 const { buildPaperScene } = await loadTsModule('src/lib/paper-renderer.ts');
 
@@ -241,10 +242,7 @@ function makeCanvas(w, h, bg) {
 }
 
 for (const page of TOOL_PAGES) {
-  const isLandscape = page.defaultConfig.orientation === 'landscape';
-  const W = isLandscape ? 776 : 600;
-  const H = isLandscape ? 600 : 776;
-
+  const { width: W, height: H } = previewSize(page.defaultConfig);
   const scene = buildPaperScene(page.defaultConfig, 0);
   const bg = parseHex(scene.backgroundColor, [255, 255, 255]);
   const { buf, line, rect, circle, drawText } = makeCanvas(W, H, bg);
@@ -290,9 +288,9 @@ for (const page of TOOL_PAGES) {
     } else if (p.kind === 'text') {
       // Truncate very long single-line banners inside preview margins & keep crisp integer scale
       const isLongHeader = p.text.length > 48;
-      const maxChars = Math.max(12, Math.floor((W - 24 - p.x * scaleX) / 6));
+      const maxChars = Math.max(12, Math.floor((W - 24 - p.x * scaleX) / 12));
       const label = isLongHeader && p.text.length > maxChars ? `${p.text.slice(0, maxChars - 3)}...` : p.text;
-      drawText(label, p.x * scaleX, p.y * scaleY, parseHex(p.color, [29, 43, 54]), 1, p.anchor || 'start', 0.95);
+      drawText(label, p.x * scaleX, p.y * scaleY, parseHex(p.color, [29, 43, 54]), 2, p.anchor || 'start', 0.95);
     }
   }
 
@@ -306,7 +304,7 @@ for (const page of TOOL_PAGES) {
     const midX = W / 2;
     const midY = H / 2;
     // Filled sample pixel tiles
-    const cell = 18 * scaleX;
+    const cell = scene.metrics.cellPt * scaleX;
     const fillCol = [29, 91, 155];
     const crimson = [182, 59, 59];
     rect(midX - 6 * cell, midY - 4 * cell, cell, cell, fillCol, null, 1, 0.85);
@@ -322,15 +320,15 @@ for (const page of TOOL_PAGES) {
     line(midX, midY - 6 * cell, midX + 6 * cell, midY + 3 * cell, fillCol, 2.5, 1);
     line(midX + 6 * cell, midY + 3 * cell, midX - 2 * cell, midY + 3 * cell, fillCol, 2.5, 1);
     line(midX - 2 * cell, midY + 3 * cell, midX, midY - 6 * cell, fillCol, 2.5, 1);
+  } else if (page.path === '/' || page.path === '/paper-size/a4/') {
+    const title = page.path === '/' ? 'US LETTER   /   4 SQUARES PER INCH' : 'A4   /   210 X 297 MM   /   5 MM GRID';
+    drawText(title, W / 2, 44, [29,43,54], 3, 'middle');
   } else if (page.previewKey === 'floor-plan-graph-paper') {
     // Crisp architectural room outline + internal partition + dimension callouts
-    const crimson = [182, 59, 59];
     const navy = [29, 91, 155];
-    const x0 = Math.round(W * 0.17);
-    const y0 = Math.round(H * 0.19);
-    const rw = Math.round(W * 0.66);
-    const rh = Math.round(H * 0.62);
-    rect(x0, y0, rw, rh, null, crimson, 2.8, 0.95);
+    const room = scene.primitives.find(p => p.kind === 'rect' && p.stroke === '#B63B3B');
+    const x0 = room.x * scaleX, y0 = room.y * scaleY;
+    const rw = room.w * scaleX, rh = room.h * scaleY;
     // Partition wall with door gap
     const px = x0 + Math.round(rw * 0.56);
     line(px, y0, px, y0 + Math.round(rh * 0.55), navy, 2.2, 0.95);
@@ -338,8 +336,8 @@ for (const page of TOOL_PAGES) {
     line(x0, y0 + Math.round(rh * 0.5), px, y0 + Math.round(rh * 0.5), navy, 2, 0.9);
     // Dimension lines
     line(x0, y0 - 18, x0 + rw, y0 - 18, navy, 1.4, 0.9);
-    drawText('30 FT (SCALE 1/4"=1FT)', W / 2, y0 - 24, navy, 1, 'middle');
-    drawText('20 FT', x0 - 10, H / 2, navy, 1, 'end');
+    drawText('30 FT (SCALE 1/4"=1FT)', W / 2, y0 - 64, navy, 3, 'middle');
+    drawText('20 FT', x0 - 10, H / 2, navy, 3, 'end');
     drawText('LIVING', x0 + Math.round(rw * 0.28), y0 + Math.round(rh * 0.26), navy, 2, 'middle', 0.9);
     drawText('STUDIO', x0 + Math.round(rw * 0.78), y0 + Math.round(rh * 0.52), navy, 2, 'middle', 0.9);
   }

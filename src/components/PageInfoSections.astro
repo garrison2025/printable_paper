@@ -8,9 +8,8 @@ interface Props {
 const { page } = Astro.props;
 const relatedPages = getPublishedRelatedPages(page.relatedPaths);
 const previewSrc = `/previews/${page.previewKey}.png`;
-const isLandscape = page.defaultConfig.orientation === 'landscape';
-const imgW = isLandscape ? 776 : 600;
-const imgH = isLandscape ? 600 : 776;
+import { previewSize } from '../lib/units';
+const { width: imgW, height: imgH } = previewSize(page.defaultConfig);
 ---
 
 <section class="info-grid no-print" aria-label="Specifications and printing guidance">

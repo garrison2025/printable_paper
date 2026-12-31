@@ -24,5 +24,13 @@ npm run dev
 npm run check
 
 # Production build (after physical print check & custom domain binding)
-SITE_URL=https://your-domain.com SITE_INDEXABLE=true npm run check
+SITE_URL=https://your-domain.com PUBLIC_CONTACT_EMAIL=support@your-domain.com SITE_INDEXABLE=true npm run check
 ```
+
+Use the actual support address and verified HTTPS origin in production. Keep preview builds non-indexable. Check both axes on a physical print at 100% and record printer, OS, paper, settings and measurements before launch.
+
+## Browser regression checks
+
+After building, install Playwright for Python, Chromium and PyMuPDF as in the CI workflow. Run `python tests/browser.py`. Set `CHROMIUM_PATH` to use a local browser. The test serves dist on loopback only, downloads all 32 PDF types, and checks print scale, project persistence, failure messaging, mobile overflow and export limits.
+
+The export limit is 200 sheets. Above 50 sheets the UI warns about memory use, and above 100 sheets it requests confirmation. Tiling reserves at least 10 mm of symmetric margin for labels and guides. IndexedDB keeps the last 5 downloaded configurations and up to 20 favorites per generator. Undo history stays with each canvas project. The most recent deletion can be restored until the page closes.

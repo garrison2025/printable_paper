@@ -109,7 +109,9 @@ const { page } = Astro.props;
           <button type="button" class="btn btn-secondary btn-sm" id="btn-zoom-out">Zoom −</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-zoom-reset" title="Fit grid to viewport">Fit</button>
         </div>
-        <span id="cv-save-status" class="cv-save-badge">Saved locally in IndexedDB</span>
+        <span id="cv-save-status" class="cv-save-badge" role="status">Checking storage…</span>
+        <button type="button" id="retry-save" class="chip-btn" hidden>Retry save</button>
+        <button type="button" id="recover-project" class="chip-btn" hidden>Restore last deletion</button>
       </div>
 
       <div class="control-group">
@@ -470,7 +472,7 @@ const { page } = Astro.props;
     let lastPanClient: { x: number; y: number } | null = null;
     const activePointers = new Map<number, { x: number; y: number }>();
     let lastPinchDist: number | null = null;
-    let saveDebounceTimer: number | undefined;
+
 
     const exportPaperEl = document.getElementById('cv-export-paper') as HTMLSelectElement | null;
     if (exportPaperEl) {
@@ -489,11 +491,62 @@ const { page } = Astro.props;
     const numsInput = document.getElementById('cv-nums') as HTMLInputElement | null;
     const projListEl = document.getElementById('cv-project-list');
 
-    const persistNow = async () => {
-      await saveCanvasProject(doc);
-      if (statusSave) statusSave.textContent = `Saved locally (${new Date().toLocaleTimeString()})`;
-      projects = await listCanvasProjects();
-      renderProjectList();
+    const retry = document.querySelector<HTMLButtonElement>('#retry-save')!;
+    const recover = document.querySelector<HTMLButtonElement>('#recover-project')!;
+    let removed: CanvasDocument | undefined;
+    let dirty = false;
+    let revision = 0;
+    let queue = Promise.resolve();
+    const restoreHistory = () => {
+      undoStack = doc.history?.undo.slice(-MAX_HISTORY) ?? [];
+      redoStack = doc.history?.redo.slice(-MAX_HISTORY) ?? [];
+      delete doc.history;
+    };
+    const saveStatus = (message: string, failed = false) => {
+      if (statusSave) {
+        statusSave.textContent = message;
+        statusSave.style.color = failed ? 'var(--brand-accent)' : '';
+      }
+      retry.hidden = !failed;
+    };
+    const persistNow = () => {
+      dirty = true;
+      const version = ++revision;
+      const data = structuredClone({...doc, history: { undo: undoStack, redo: redoStack }});
+      saveStatus('Saving…');
+      queue = queue.then(async () => {
+        try {
+          await saveCanvasProject(data);
+          if (version !== revision) return;
+          projects = await listCanvasProjects();
+          if (version !== revision) return;
+          if (!projects.some(p => p.id === data.id)) throw new Error('Save not verified');
+          dirty = false;
+          saveStatus(`Saved locally (${new Date().toLocaleTimeString()})`);
+          renderProjectList();
+        } catch {
+          if (version === revision) saveStatus('Not saved. Export JSON before leaving or switching projects.', true);
+        }
+      });
+      return queue;
+    };
+    retry.onclick = () => { void persistNow(); };
+    recover.onclick = async () => {
+      if (!removed) return;
+      try {
+        await saveCanvasProject(removed);
+        projects = await listCanvasProjects();
+        renderProjectList();
+        removed = undefined;
+        recover.hidden = true;
+      } catch { emitToast('Restore failed', 'Check browser storage and retry.'); }
+    };
+    window.addEventListener('beforeunload', e => {
+      if (dirty) { e.preventDefault(); }
+    });
+    const canSwitch = async () => {
+      await queue;
+      return !dirty || confirm('Unsaved changes. Export JSON first to keep them. Discard changes?');
     };
 
     const syncControlsFromDoc = () => {
@@ -516,10 +569,12 @@ const { page } = Astro.props;
         btn.style.cssText =
           'border:none; background:transparent; text-align:left; font-size:0.82rem; font-weight:600; color:var(--brand-primary); cursor:pointer; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
         btn.textContent = item.id === doc.id ? `● ${item.name}` : item.name;
-        btn.addEventListener('click', () => {
-          doc = structuredClone(item);
-          undoStack = [];
-          redoStack = [];
+        btn.addEventListener('click', async () => {
+          if (!(await canSwitch())) return;
+          dirty = false;
+          doc = structuredClone(projects.find(p => p.id === item.id) ?? item);
+          restoreHistory();
+          saveStatus('Loaded from IndexedDB');
           syncControlsFromDoc();
           fitGridToViewport();
           draw();
@@ -531,17 +586,22 @@ const { page } = Astro.props;
         del.textContent = '×';
         del.title = 'Delete project';
         del.addEventListener('click', async () => {
-          await deleteCanvasProject(item.id);
+          await queue;
+          if (dirty || !confirm(`Delete “${item.name}”? You can restore the last deletion until you leave this page.`)) return;
+          try { await deleteCanvasProject(item.id); }
+          catch { emitToast('Could not delete project'); return; }
+          removed = structuredClone(item);
+          recover.hidden = false;
           projects = await listCanvasProjects();
           if (item.id === doc.id) {
             undoStack = [];
             redoStack = [];
             if (projects.length > 0) {
               doc = structuredClone(projects[0]);
+              restoreHistory();
             } else {
               doc = createBlankCanvasProject('Grid Sketch 1');
-              await saveCanvasProject(doc);
-              projects = await listCanvasProjects();
+              await persistNow();
             }
             syncControlsFromDoc();
             fitGridToViewport();
@@ -1030,8 +1090,7 @@ const { page } = Astro.props;
     });
     nameInput?.addEventListener('input', () => {
       doc.name = nameInput.value.trim() || 'Untitled Sketch';
-      window.clearTimeout(saveDebounceTimer);
-      saveDebounceTimer = window.setTimeout(() => persistNow(), 300);
+      void persistNow();
     });
     colsInput?.addEventListener('change', () => {
       doc.cols = Math.max(10, Math.min(80, Math.round(Number(colsInput.value) || 36)));
@@ -1062,6 +1121,7 @@ const { page } = Astro.props;
     });
 
     document.getElementById('btn-new-project')?.addEventListener('click', async () => {
+      if (!(await canSwitch())) return;
       doc = createBlankCanvasProject(`Grid Sketch ${projects.length + 1}`);
       undoStack = [];
       redoStack = [];
@@ -1256,6 +1316,7 @@ const { page } = Astro.props;
               .filter((st) => st.points.length >= 2)
           : [];
 
+        if (!(await canSwitch())) return;
         doc = {
           id: `proj_${Date.now()}`,
           name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'Imported Sketch',
@@ -1312,11 +1373,13 @@ const { page } = Astro.props;
     // Init IndexedDB projects
     (async () => {
       projects = await listCanvasProjects();
+      if (revision) return;
       if (!window.location.hash.includes('canvas=') && projects.length > 0) {
         doc = structuredClone(projects[0]);
+        restoreHistory();
+        saveStatus('Loaded from IndexedDB');
       } else {
-        await saveCanvasProject(doc);
-        projects = await listCanvasProjects();
+        await persistNow();
       }
       syncControlsFromDoc();
       renderProjectList();

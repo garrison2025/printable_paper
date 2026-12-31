@@ -38,7 +38,7 @@ const DEFAULT_PROFILE: PrinterProfile = {
 };
 
 function isBrowser(): boolean {
-  return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+  try { return typeof window !== 'undefined' && !!window.localStorage; } catch { return false; }
 }
 
 export function loadCalibrationState(): CalibrationStoreState {

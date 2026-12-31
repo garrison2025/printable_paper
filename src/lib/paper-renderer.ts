@@ -1,6 +1,7 @@
 import {
   clampScaleFactor,
   computeGridMetrics,
+  planLayout,
   getPageDimensionsPt,
   mmToPt,
   inToPt,
@@ -245,6 +246,20 @@ export function buildPaperScene(config: PaperConfig, pageIndex = 0): PaperScene 
         });
       }
 
+      if (config.showRoom && !config.tiledEnabled) {
+        const fit = planLayout(config);
+        if (fit.fitsSinglePage) {
+          const w = mmToPt(fit.drawingWidthMm);
+          const h = mmToPt(fit.drawingLengthMm);
+          const x = box.centerXPt - w / 2;
+          const y = box.centerYPt - h / 2;
+          const color = '#B63B3B';
+          primitives.push({ kind: 'rect', x, y, w, h, stroke: color, strokeWidthPt: 1.4 });
+          const label = `${config.roomWidth} × ${config.roomLength} ${config.roomUnit}   1:${config.floorScaleRatio}`;
+          primitives.push({kind: 'text', x: box.centerXPt, y: y >= 20 ? y - 5 : y + 11,
+            text: label, color, sizePt: 8, anchor: 'middle', bold: true});
+        }
+      }
       summaryText = `${cols} × ${effRows} grid (${ptToMm(cellPt).toFixed(2)} mm / ${ptToIn(cellPt).toFixed(3)} in)`;
       break;
     }

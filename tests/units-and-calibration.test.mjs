@@ -502,3 +502,39 @@ test('Engineering pad honors exact Fixed Rows x Cols & calibration bounds, and b
   const pageNumText = bp.primitives.find((p) => p.kind === 'text' && p.text === '1');
   assert.ok(pageNumText && pageNumText.color === '#D8ECFF');
 });
+
+test('Room geometry, optional outline and physical spacing reflect the requested scale', () => {
+  const c = {...DEFAULT_PAPER_CONFIG, orientation:'landscape', roomUnit:'ft', roomWidth:30,
+    roomLength:20, floorScaleRatio:48, showRoom:true, spacingValue:0.5, unit:'in'};
+  const room = cfg => buildPaperScene(cfg).primitives.find(p => p.kind === 'rect' && p.stroke === '#B63B3B');
+  assert.equal(room(c).w, 540);
+  assert.equal(room({...c, floorScaleRatio:96}).w, 270);
+  assert.equal(room({...c, showRoom:false}), undefined);
+  assert.match(units.planLayout(c).gridSquareRealLabel, /0.5 in square = 2 ft/);
+  assert.equal(decodeConfigFromHash(encodeConfigToHash({...c, showRoom:false}),c).showRoom,false);
+});
+
+test('Excessive tiled exports fail before page allocation, without bogus scale recommendations', async () => {
+  const c = {...DEFAULT_PAPER_CONFIG, roomUnit:'m',roomWidth:500,roomLength:500,
+    floorScaleRatio:20, tiledEnabled:true, unit:'mm', spacingValue:5};
+  assert.equal(units.planLayout(c).recommendedScale,null);
+  assert.ok(units.planLayout(c).totalTiles > 200);
+  await assert.rejects(generatePaperPdfBytes(c), /200/);
+  await assert.rejects(generatePaperPdfBytes({...c, tiledEnabled:false, pageCount:201}), /200/);
+});
+
+test('Tiling keeps 1 mm and fixed-count grid pitch and honors cancellation', async () => {
+  const c = {...DEFAULT_PAPER_CONFIG, orientation:'landscape',roomUnit:'m',roomWidth:19,
+    roomLength:9,floorScaleRatio:50, tiledEnabled:true, unit:'mm',spacingValue:1};
+  assert.equal(units.planLayout(c).cellPt,mmToPt(1));
+  const fixed = {...c,gridMode:'count',fixedCols:30,fixedRows:20};
+  assert.equal(units.planLayout(fixed).cellPt, computeGridMetrics(fixed).cellPt);
+  const pdf = await PDFDocument.load(await generatePaperPdfBytes(c));
+  assert.equal(pdf.getPageCount(),units.planLayout(c).totalTiles);
+  await assert.rejects(generatePaperPdfBytes(c, async n => { if(n===2) throw Error('Cancelled'); }), /Cancelled/);
+});
+
+test('Storage failure propagates to the canvas UI', async () => {
+  await assert.rejects(canvasDb.saveCanvasProject(canvasDb.createBlankCanvasProject()), /IndexedDB/);
+  await assert.rejects(canvasDb.deleteCanvasProject('test'), /IndexedDB/);
+});

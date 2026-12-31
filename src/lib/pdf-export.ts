@@ -2,11 +2,12 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { buildPaperScene } from './paper-renderer';
 import {
   clampScaleFactor,
-  computeFloorPlanFit,
+  planLayout,
+  MAX_PDF_PAGES,
   getPageDimensionsPt,
   mmToPt,
   ptToMm,
-  valueToPt,
+
   type PaperConfig,
 } from './units';
 
@@ -30,11 +31,15 @@ function hexToRgb(hex: string) {
  * Generates an exact-scale vector PDF (zero rasterization) using pdf-lib.
  * Applies printer X/Y calibration around page center (except on the calibration ruler sheet itself).
  */
-export async function generatePaperPdfBytes(config: PaperConfig): Promise<Uint8Array> {
+type Progress = (current: number, total: number) => Promise<void>;
+
+export async function generatePaperPdfBytes(config: PaperConfig, progress?: Progress): Promise<Uint8Array> {
   if (config.tiledEnabled && config.pattern === 'square-grid') {
-    return generateTiledFloorPlanPdfBytes(config);
+    return generateTiledFloorPlanPdfBytes(config, progress);
   }
 
+  if (config.showRoom && !planLayout(config).fitsSinglePage) throw new Error('Room does not fit');
+  if (!Number.isFinite(config.pageCount) || config.pageCount > MAX_PDF_PAGES) throw new RangeError('Maximum 200 pages');
   const pdfDoc = await PDFDocument.create();
   pdfDoc.setTitle('GridSheet Studio — Exact-Scale Printable Paper');
   pdfDoc.setCreator('GridSheet Studio (Client-Side Vector Engine)');
@@ -49,6 +54,7 @@ export async function generatePaperPdfBytes(config: PaperConfig): Promise<Uint8A
   const sy = config.pattern === 'calibration' ? 1 : clampScaleFactor(config.scaleY);
 
   for (let pIdx = 0; pIdx < pageCount; pIdx++) {
+    await progress?.(pIdx + 1, pageCount);
     const scene = buildPaperScene(config, pIdx);
     const page = pdfDoc.addPage([scene.widthPt, scene.heightPt]);
     // Scale around usable box center so duplex binding margins stay accurate
@@ -133,19 +139,15 @@ export async function generatePaperPdfBytes(config: PaperConfig): Promise<Uint8A
  * Phase-aligns overlap margins to exact integer grid cells, preserves global major-line cadence,
  * accounts for X/Y printer calibration bounds, and draws the clipped room boundary frame.
  */
-export async function generateTiledFloorPlanPdfBytes(config: PaperConfig): Promise<Uint8Array> {
+export async function generateTiledFloorPlanPdfBytes(config: PaperConfig, progress?: Progress): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
   pdfDoc.setTitle('GridSheet Studio — Tiled Multi-Page Vector Grid PDF');
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-  const fallbackCellPt = config.roomUnit === 'm' ? mmToPt(5) : 18; // 5mm or 1/4"
-  const requestedCellPt =
-    config.spacingValue && Number.isFinite(config.spacingValue) && config.spacingValue > 0
-      ? Math.max(mmToPt(2), valueToPt(config.spacingValue, config.unit))
-      : fallbackCellPt;
-  const cellPt = config.gridMode === 'spacing' ? requestedCellPt : fallbackCellPt;
-  const cellMm = ptToMm(cellPt);
+  const fit = planLayout(config);
+  if (fit.error) throw new RangeError(fit.error);
+  const { cellPt, tileColsCap: tileCols, tileRowsCap: tileRows, overlapCells, tiledCols, tiledRows } = fit;
   const majorEvery =
     typeof config.majorEvery === 'number' && config.majorEvery >= 0
       ? Math.round(config.majorEvery)
@@ -160,42 +162,13 @@ export async function generateTiledFloorPlanPdfBytes(config: PaperConfig): Promi
   const marginPt = Math.max(mmToPt(10), mmToPt(config.marginMm));
   const usableW = widthPt - marginPt * 2;
   const usableH = heightPt - marginPt * 2;
-  const effUsableW = usableW / Math.max(1, sx);
-  const effUsableH = usableH / Math.max(1, sy);
-
-  const fit = computeFloorPlanFit(
-    config.roomWidth,
-    config.roomLength,
-    config.roomUnit,
-    config.paperSize,
-    config.orientation,
-    Math.max(10, config.marginMm),
-    config.floorScaleRatio,
-    config.tileOverlapMm,
-    cellMm,
-    sx,
-    sy
-  );
-
-  const tileCols = Math.max(4, Math.floor(effUsableW / cellPt));
-  const tileRows = Math.max(4, Math.floor(effUsableH / cellPt));
-  const maxOverlapCells = Math.max(1, Math.floor(Math.min(tileCols, tileRows) / 3));
-  const overlapCells = Math.max(
-    1,
-    Math.min(maxOverlapCells, Math.round(mmToPt(config.tileOverlapMm || 12) / cellPt))
-  );
   const overlapPt = overlapCells * cellPt;
-  const actualOverlapMm = Number((overlapCells * cellMm).toFixed(1));
+  const actualOverlapMm = Number((ptToMm(overlapPt)).toFixed(1));
   const stepCols = Math.max(1, tileCols - overlapCells);
   const stepRows = Math.max(1, tileRows - overlapCells);
 
   const drawingWPt = mmToPt(fit.drawingWidthMm);
   const drawingHPt = mmToPt(fit.drawingLengthMm);
-  const totalGridCols = Math.max(1, Math.ceil(drawingWPt / cellPt));
-  const totalGridRows = Math.max(1, Math.ceil(drawingHPt / cellPt));
-  const tiledCols = Math.max(1, Math.ceil(Math.max(1, totalGridCols - overlapCells) / stepCols));
-  const tiledRows = Math.max(1, Math.ceil(Math.max(1, totalGridRows - overlapCells) / stepRows));
-
   const minorWidthPt = Math.max(0.2, config.lineWidthPt || 0.45);
   const majorWidthPt = Math.max(config.majorLineWidthPt || 0.85, minorWidthPt * 1.55, minorWidthPt + 0.3);
   const lineCol = hexToRgb(config.lineColor || '#94A3B8');
@@ -210,6 +183,7 @@ export async function generateTiledFloorPlanPdfBytes(config: PaperConfig): Promi
 
   for (let row = 0; row < tiledRows; row++) {
     for (let col = 0; col < tiledCols; col++) {
+      await progress?.(row * tiledCols + col + 1, fit.totalTiles);
       const page = pdfDoc.addPage([widthPt, heightPt]);
       const cx = widthPt / 2;
       const cy = heightPt / 2;
@@ -257,7 +231,7 @@ export async function generateTiledFloorPlanPdfBytes(config: PaperConfig): Promi
       const rx1 = Math.min(drawingWPt, winX1);
       const ry1 = Math.min(drawingHPt, winY1);
 
-      if (rx1 > rx0 && ry1 > ry0) {
+      if (config.showRoom !== false && rx1 > rx0 && ry1 > ry0) {
         const px0 = startX + (rx0 - winX0);
         const py0 = startY + (ry0 - winY0);
         const px1 = startX + (rx1 - winX0);
@@ -354,7 +328,7 @@ export async function generateTiledFloorPlanPdfBytes(config: PaperConfig): Promi
         }
       );
       page.drawText(
-        'Align corner crosshairs (+) and dashed grid-snapped overlap lines. Red outline marks scaled room boundary.',
+        'Align corner crosshairs (+) and dashed grid-snapped overlap lines.' + (config.showRoom === false ? '' : ' Red outline marks scaled room boundary.'),
         {
           x: startX,
           y: marginPt - 14,

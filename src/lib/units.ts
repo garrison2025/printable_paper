@@ -144,6 +144,7 @@ export interface PaperConfig {
   scaleX: number; // [0.90, 1.10]
   scaleY: number; // [0.90, 1.10]
   // Floor plan & tiled print
+  showRoom?: boolean;
   roomWidth: number;
   roomLength: number;
   roomUnit: 'm' | 'ft';
@@ -419,6 +420,9 @@ export interface FloorPlanFitResult {
   tiledCols: number;
   tiledRows: number;
   totalTiles: number;
+  tileColsCap: number;
+  tileRowsCap: number;
+  overlapCells: number;
   gridSquareRealLabel: string;
 }
 
@@ -433,13 +437,14 @@ export function computeFloorPlanFit(
   tileOverlapMm = 12,
   cellMm?: number,
   scaleX = 1,
-  scaleY = 1
+  scaleY = 1,
+  binding = 0
 ): FloorPlanFitResult {
   const { widthMm, heightMm } = getPageDimensionsPt(paperSize, orientation);
   const sx = clampScaleFactor(scaleX);
   const sy = clampScaleFactor(scaleY);
-  const rawUsableWidthMm = Math.max(40, widthMm - marginMm * 2);
-  const rawUsableHeightMm = Math.max(40, heightMm - marginMm * 2);
+  const rawUsableWidthMm = Math.max(0, widthMm - marginMm * 2 - binding);
+  const rawUsableHeightMm = Math.max(0, heightMm - marginMm * 2);
   const usableWidthMm = rawUsableWidthMm / Math.max(1, sx);
   const usableHeightMm = rawUsableHeightMm / Math.max(1, sy);
 
@@ -455,29 +460,29 @@ export function computeFloorPlanFit(
   const candidates = FLOOR_PLAN_SCALES.filter((s) => s.system === system);
   const recommendedScale =
     candidates.find((s) => roomWidthMm / s.ratio <= usableWidthMm && roomLengthMm / s.ratio <= usableHeightMm) ||
-    candidates[candidates.length - 1] ||
     null;
 
-  const resolvedCellMm = Math.max(1, cellMm && Number.isFinite(cellMm) ? cellMm : roomUnit === 'm' ? 5 : 6.35);
-  const tileColsCap = Math.max(4, Math.floor(usableWidthMm / resolvedCellMm));
-  const tileRowsCap = Math.max(4, Math.floor(usableHeightMm / resolvedCellMm));
+  const resolvedCellMm = Math.max(0.01, cellMm && Number.isFinite(cellMm) ? cellMm : roomUnit === 'm' ? 5 : 6.35);
+  const tileColsCap = Math.floor(usableWidthMm / resolvedCellMm + 1e-8);
+  const tileRowsCap = Math.floor(usableHeightMm / resolvedCellMm + 1e-8);
   const maxOverlapCells = Math.max(1, Math.floor(Math.min(tileColsCap, tileRowsCap) / 3));
   const overlapCells = Math.max(1, Math.min(maxOverlapCells, Math.round(tileOverlapMm / resolvedCellMm)));
   const stepCols = Math.max(1, tileColsCap - overlapCells);
   const stepRows = Math.max(1, tileRowsCap - overlapCells);
-  const totalGridCols = Math.max(1, Math.ceil(drawingWidthMm / resolvedCellMm));
-  const totalGridRows = Math.max(1, Math.ceil(drawingLengthMm / resolvedCellMm));
+  const totalGridCols = Math.max(1, Math.ceil(drawingWidthMm / resolvedCellMm - 1e-8));
+  const totalGridRows = Math.max(1, Math.ceil(drawingLengthMm / resolvedCellMm - 1e-8));
   const tiledCols = Math.max(1, Math.ceil(Math.max(1, totalGridCols - overlapCells) / stepCols));
   const tiledRows = Math.max(1, Math.ceil(Math.max(1, totalGridRows - overlapCells) / stepRows));
 
-  const gridSquareRealLabel =
-    roomUnit === 'm'
-      ? `5mm square = ${((5 * scaleRatio) / 1000).toFixed(2)} m`
-      : `1/4" square = ${((0.25 * scaleRatio) / 12).toFixed(2)} ft`;
+  const real = resolvedCellMm * scaleRatio / (roomUnit === 'm' ? 1000 : 304.8);
+  const gridSquareRealLabel = roomUnit === 'm'
+    ? `${+resolvedCellMm.toFixed(4)} mm square = ${+real.toFixed(5)} m`
+    : `${+(resolvedCellMm / 25.4).toFixed(5)} in square = ${+real.toFixed(5)} ft`;
 
   return {
-    drawingWidthMm: Number(drawingWidthMm.toFixed(1)),
-    drawingLengthMm: Number(drawingLengthMm.toFixed(1)),
+    tileColsCap, tileRowsCap, overlapCells,
+    drawingWidthMm,
+    drawingLengthMm,
     usableWidthMm: Number(usableWidthMm.toFixed(1)),
     usableHeightMm: Number(usableHeightMm.toFixed(1)),
     fitsSinglePage,
@@ -549,6 +554,7 @@ export function encodeConfigToHash(config: Partial<PaperConfig>): string {
     'roomLength',
     'roomUnit',
     'floorScaleRatio',
+    'showRoom',
     'tiledEnabled',
     'tileOverlapMm',
   ];
@@ -614,7 +620,7 @@ export function decodeConfigFromHash(hash: string, base: PaperConfig): PaperConf
   numField('floorScaleRatio', 10, 500);
   numField('tileOverlapMm', 5, 30);
 
-  const boolField = (k: 'mirrorMargins' | 'showPageNumbers' | 'showMarginRule' | 'showBorder' | 'polarShowLabels' | 'coordShowNumbers' | 'engineeringStyle' | 'blueprintStyle' | 'tiledEnabled') => {
+  const boolField = (k: 'mirrorMargins' | 'showPageNumbers' | 'showMarginRule' | 'showBorder' | 'polarShowLabels' | 'coordShowNumbers' | 'engineeringStyle' | 'blueprintStyle' | 'showRoom' | 'tiledEnabled') => {
     const v = params.get(k);
     if (v === 'true' || v === 'false') {
       next[k] = v === 'true';
@@ -628,6 +634,7 @@ export function decodeConfigFromHash(hash: string, base: PaperConfig): PaperConf
   boolField('coordShowNumbers');
   boolField('engineeringStyle');
   boolField('blueprintStyle');
+  boolField('showRoom');
   boolField('tiledEnabled');
 
   const colorField = (k: 'lineColor' | 'majorLineColor' | 'backgroundColor') => {
@@ -657,4 +664,27 @@ export function decodeConfigFromHash(hash: string, base: PaperConfig): PaperConf
   if (roomUnit === 'm' || roomUnit === 'ft') next.roomUnit = roomUnit;
 
   return next;
+}
+
+export const MAX_PDF_PAGES = 200;
+
+export function planLayout(c: PaperConfig) {
+  const margin = c.tiledEnabled ? Math.max(10, c.marginMm) : c.marginMm;
+  const binding = c.tiledEnabled ? 0 : c.bindingMarginMm;
+  const metrics = computeGridMetrics({...c, marginMm: margin, bindingMarginMm: binding});
+  const fit = computeFloorPlanFit(c.roomWidth, c.roomLength, c.roomUnit, c.paperSize,
+    c.orientation, margin, c.floorScaleRatio, c.tileOverlapMm, metrics.cellMm,
+    c.scaleX, c.scaleY, binding);
+  const error = !Number.isFinite(fit.totalTiles) || fit.totalTiles > MAX_PDF_PAGES
+    ? 'Maximum 200 sheets. Choose a larger sheet or a smaller drawing scale.'
+    : Math.min(fit.tileColsCap, fit.tileRowsCap) < 2
+      ? 'Choose smaller grid spacing or a larger sheet for overlap.'
+      : '';
+  return { ...fit, cellPt: metrics.cellPt, error };
+}
+
+export function previewSize(c: PaperConfig) {
+  const { widthPt, heightPt } = getPageDimensionsPt(c.paperSize, c.orientation);
+  const scale = 1200 / Math.min(widthPt, heightPt);
+  return { width: Math.round(widthPt * scale), height: Math.round(heightPt * scale) };
 }

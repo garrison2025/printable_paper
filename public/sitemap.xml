@@ -2,182 +2,146 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://example.com/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://example.com/blank-pdf/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/virtual-graph-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/print-calibration/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/graph-paper/1-4-inch/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/graph-paper/1-2-inch/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/graph-paper/1-inch/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/graph-paper/10mm-1cm/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/graph-paper/5mm/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/graph-paper/2mm/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/graph-paper/1-8-inch/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/graph-paper/10-squares-per-inch/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/lined-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/college-ruled-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/wide-ruled-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/cornell-notes-template/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/blueprint-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/isometric-graph-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/polar-graph-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/dot-grid-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/hexagonal-graph-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/engineering-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/semi-log-graph-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/floor-plan-graph-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/paper-size/a4/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/paper-size/a3/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/paper-size/11x17-tabloid/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/math-grid-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/coordinate-plane-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/multiplication-grid/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/printable-staff-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/printable-guitar-tab-paper/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://example.com/about/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://example.com/privacy/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://example.com/terms/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://example.com/contact/</loc>
-    <lastmod>2026-12-30</lastmod>
     <priority>0.3</priority>
   </url>
 </urlset>

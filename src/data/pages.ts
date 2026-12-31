@@ -1346,6 +1346,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
       unit: 'in',
       spacingValue: 0.25,
       majorEvery: 4,
+      showRoom: true,
       roomWidth: 30,
       roomLength: 20,
       roomUnit: 'ft',

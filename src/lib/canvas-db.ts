@@ -19,6 +19,7 @@ export interface CanvasStroke {
 }
 
 export interface CanvasDocument {
+  history?: { undo: string[]; redo: string[] };
   id: string;
   name: string;
   updatedAt: string;
@@ -58,6 +59,7 @@ export async function listCanvasProjects(): Promise<CanvasDocument[]> {
     const db = await openDb();
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
+      tx.oncomplete = tx.onabort = () => db.close();
       const store = tx.objectStore(STORE_NAME);
       const req = store.getAll();
       req.onsuccess = () => {
@@ -72,36 +74,26 @@ export async function listCanvasProjects(): Promise<CanvasDocument[]> {
   }
 }
 
-export async function saveCanvasProject(doc: CanvasDocument): Promise<void> {
+async function writeProject(action: (store: IDBObjectStore) => void): Promise<void> {
+  const db = await openDb();
   try {
-    const db = await openDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      store.put({
-        ...doc,
-        updatedAt: new Date().toISOString(),
-      });
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onabort = tx.onerror = () => reject(tx.error || new Error('Storage write failed'));
+      action(tx.objectStore(STORE_NAME));
     });
-  } catch {
-    // Graceful no-op in private mode if storage is restricted
+  } finally {
+    db.close();
   }
 }
 
-export async function deleteCanvasProject(id: string): Promise<void> {
-  try {
-    const db = await openDb();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).delete(id);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch {
-    // ignore
-  }
+export function saveCanvasProject(doc: CanvasDocument) {
+  return writeProject(store => store.put({ ...doc, updatedAt: new Date().toISOString() }));
+}
+
+export function deleteCanvasProject(id: string) {
+  return writeProject(store => store.delete(id));
 }
 
 export function createBlankCanvasProject(name = 'Untitled Grid Sketch'): CanvasDocument {
