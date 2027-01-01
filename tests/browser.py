@@ -103,9 +103,9 @@ with sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
         if route == "/graph-paper/5mm/":
             with fitz.open(stream=page.pdf(prefer_css_page_size=True), filetype="pdf") as doc:
-                assert len(doc) == 1 and not doc[0].get_text().strip()
+                assert len(doc) == 1 and not doc[0].get_text().strip(), (len(doc), doc[0].get_text())
                 lines = sorted(p["rect"].x0 for p in doc[0].get_drawings() if p["rect"].height > 500 and p["rect"].width < 1)
-                assert abs((lines[20] - lines[0]) * 25.4 / 72 - 100) < 0.5
+                assert len(lines) > 20 and abs((lines[20] - lines[0]) * 25.4 / 72 - 100) < 0.5, (len(lines), doc[0].rect, lines[:5], lines[18:22])
         for selector in ["#btn-download-pdf", "#btn-export-pdf", "#btn-download-cal-pdf"]:
             if page.locator(selector).count():
                 download(selector)
