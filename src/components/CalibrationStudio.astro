@@ -198,7 +198,7 @@ const initialSvg = renderSceneToSvg(initialScene, page.imageAlt);
       styleEl.id = 'dynamic-print-page-style';
       document.head.appendChild(styleEl);
     }
-    styleEl.textContent = `@page { size: ${dims.widthMm}mm ${dims.heightMm}mm; margin: 0; }`;
+    styleEl.textContent = `@page { size: ${dims.widthMm}mm ${dims.heightMm}mm; margin: 0; } @media print { .paper-svg-preview { width: ${dims.widthMm}mm !important; height: ${Number((dims.heightMm - 0.1).toFixed(2))}mm !important; } }`;
     const scene = buildPaperScene({ ...DEFAULT_PAPER_CONFIG, pattern: 'calibration', paperSize }, 0);
     if (svgWrapEl) svgWrapEl.innerHTML = renderSceneToSvg(scene, 'Printer calibration ruler sheet');
   };

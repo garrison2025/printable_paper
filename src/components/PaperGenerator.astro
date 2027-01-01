@@ -732,7 +732,7 @@ const showGridControlsEver =
         styleEl.id = 'dynamic-print-page-style';
         document.head.appendChild(styleEl);
       }
-      styleEl.textContent = `@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; }`;
+      styleEl.textContent = `@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; } @media print { .paper-svg-preview { width: ${widthMm}mm !important; height: ${Number((heightMm - 0.1).toFixed(2))}mm !important; } }`;
     };
 
 
