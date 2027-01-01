@@ -143,6 +143,8 @@ const initialSvg = renderSceneToSvg(initialScene, page.imageAlt);
     type Unit,
   } from '../lib/units';
 
+  const calRoot = document.getElementById('calibration-studio-root');
+  if (calRoot) {
   const paperSelect = document.getElementById('cal-paper-size') as HTMLSelectElement | null;
   const nameInput = document.getElementById('cal-printer-name') as HTMLInputElement | null;
   const unitSelect = document.getElementById('cal-target-unit') as HTMLSelectElement | null;
@@ -370,4 +372,5 @@ const initialSvg = renderSceneToSvg(initialScene, page.imageAlt);
   renderPreview();
   loadProfileIntoForm(getActivePrinterProfile());
   renderProfiles();
+  }
 </script>
