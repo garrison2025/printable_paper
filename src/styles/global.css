@@ -2629,6 +2629,13 @@ main {
 }
 
 @media print {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
   .scroll-progress,
   .compass-bg,
   .korab-hero,
@@ -2688,10 +2695,25 @@ main {
     font-size: 0 !important;
   }
 
+  .paper-frame,
+  .paper-sheet-wrap {
+    perspective: none !important;
+    transform-style: flat !important;
+    will-change: auto !important;
+  }
+
   .paper-sheet-wrap {
     overflow: visible !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+
+  .studio-workspace,
+  .preview-stage,
+  .paper-frame,
+  .paper-sheet-wrap,
+  .paper-svg-preview {
+    opacity: 1 !important;
   }
 
   .paper-svg-preview {
