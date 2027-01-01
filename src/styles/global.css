@@ -2662,6 +2662,18 @@ main {
   }
 
   html,
+  body {
+    min-height: 0 !important;
+    height: 100vh !important;
+    overflow: hidden !important;
+  }
+
+  .paper-frame {
+    min-height: 0 !important;
+    display: block !important;
+  }
+
+  html,
   body,
   main,
   .container,
@@ -2681,6 +2693,9 @@ main {
     max-width: none !important;
     width: 100% !important;
     transform: none !important;
+  }
+
+  .paper-sheet-wrap {
     overflow: visible !important;
   }
 
