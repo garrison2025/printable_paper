@@ -65,11 +65,6 @@ const initialSvg = renderSceneToSvg(initialScene, page.imageAlt);
         </div>
       </div>
 
-      <details>
-        <summary>Why is my print the wrong size?</summary>
-        <p class="cal-note">Match the PDF paper size to the printer tray. Disable Fit, borderless enlargement and booklet mode. Print a fresh calibration sheet at 100% before measuring both axes.</p>
-        <p class="cal-note">If the rulers differ by more than 10%, check the selected units and driver scaling first. After saving, print a 5 mm grid and measure 20 squares in each direction. Aim for 99.5–100.5 mm.</p>
-      </details>
       <div id="cal-calc-result" class="alert-banner alert-ok tabular">
         Compensation: X 100.00% · Y 100.00%
       </div>
@@ -138,6 +133,7 @@ const initialSvg = renderSceneToSvg(initialScene, page.imageAlt);
   import {
     computeScaleFactor,
     DEFAULT_PAPER_CONFIG,
+    getPageDimensionsPt,
     type PaperSizeId,
     type Unit,
   } from '../lib/units';
@@ -190,6 +186,14 @@ const initialSvg = renderSceneToSvg(initialScene, page.imageAlt);
 
   const renderPreview = () => {
     const paperSize = (paperSelect?.value || 'letter') as PaperSizeId;
+    const dims = getPageDimensionsPt(paperSize, 'portrait');
+    let styleEl = document.getElementById('dynamic-print-page-style') as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'dynamic-print-page-style';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `@page { size: ${dims.widthMm}mm ${dims.heightMm}mm; margin: 0; }`;
     const scene = buildPaperScene({ ...DEFAULT_PAPER_CONFIG, pattern: 'calibration', paperSize }, 0);
     if (svgWrapEl) svgWrapEl.innerHTML = renderSceneToSvg(scene, 'Printer calibration ruler sheet');
   };
@@ -317,10 +321,6 @@ const initialSvg = renderSceneToSvg(initialScene, page.imageAlt);
       updatedAt: new Date().toISOString().slice(0, 10),
     });
     renderProfiles();
-    if (getActivePrinterProfile().id !== id || getActivePrinterProfile().scaleX !== resX.factor || getActivePrinterProfile().scaleY !== resY.factor) {
-      emitToast('Profile not saved', 'Enable local storage and try again.');
-      return;
-    }
     emitToast('Printer Profile Saved', `${rawName} active across all 32 tools`);
   });
 

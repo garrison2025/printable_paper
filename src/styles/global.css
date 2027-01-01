@@ -2603,7 +2603,7 @@ main {
   }
 
   .paper-frame {
-    padding: 22px 14px 54px 22px;
+    padding: 22px 14px 66px 22px;
     min-height: 360px;
   }
 }
@@ -2688,27 +2688,6 @@ main {
     width: 100% !important;
     height: auto !important;
     transform: scale(var(--print-scale-x, 1), var(--print-scale-y, 1)) !important;
-    transform-origin: var(--print-origin, center center) !important;
+    transform-origin: center center !important;
   }
 }
-
-@media screen {
-  .export-summary { font-size: .82rem; font-variant-numeric: tabular-nums; color:var(--ink-secondary); padding:8px 12px; min-width:0; max-width:100%; }
-  #export-warning { color:var(--brand-accent); font-weight:600; }
-  #tile-map { max-height:220px; overflow:auto; margin-top:8px; }
-  .tile-order { display:grid; gap:4px; max-width:360px; padding:6px 0; }
-  .tile-order span { display:grid; place-items:center; background:white; border:1px dashed var(--ink-muted); font:11px var(--font-mono); max-width:84px; }
-  #download-label, #pdf-job[hidden] { display:none; }
-  #pdf-job { display:flex; gap:10px; align-items:center; justify-content:center; font-size:.8rem; }
-  #pdf-label { flex:0 0 112px; font-variant-numeric:tabular-nums; text-align:center; }
-  #pdf-progress { min-width:0; width:25%; accent-color:var(--brand-green); }
-  .export-dock:has(#pdf-job:not([hidden])) { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--bg-surface); border-radius:12px; padding:14px; z-index:110; box-shadow:0 4px 24px #1d2b3625; width:min(95vw,360px); }
-}
-@media screen and (max-width: 767px) {
-  #download-label { display:inline; }
-  .wide-download { display:none; }
-  .export-dock:has(#pdf-job:not([hidden])) { bottom:82px; }
-  .preview-stage { min-width:0; }
-}
-#saved-paper-list { display:grid; gap:5px; margin-top:8px; font-size:.8rem; }
-#saved-paper-list button { white-space:normal; overflow-wrap:anywhere; }
