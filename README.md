@@ -1,4 +1,4 @@
-# GridSheet Studio — Printable Paper & Virtual Canvas Studio
+# PrintablePaperPDF — Exact-Scale Printable Paper & Virtual Canvas Studio
 
 100% client-side static web application (Astro SSG + TypeScript + `pdf-lib` + IndexedDB) for generating exact-scale vector printable papers and sketching on an interactive online grid canvas.
 
@@ -24,7 +24,7 @@ npm run dev
 npm run check
 
 # Production build (after physical print check & custom domain binding)
-SITE_URL=https://your-domain.com PUBLIC_CONTACT_EMAIL=support@your-domain.com SITE_INDEXABLE=true npm run check
+SITE_URL=https://printablepaperpdf.com PUBLIC_CONTACT_EMAIL=contact@printablepaperpdf.com SITE_INDEXABLE=true npm run check
 ```
 
 Use the actual support address and verified HTTPS origin in production. Keep preview builds non-indexable. Check both axes on a physical print at 100% and record printer, OS, paper, settings and measurements before launch.

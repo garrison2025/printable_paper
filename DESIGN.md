@@ -1,4 +1,4 @@
-# GridSheet Studio — Design System (K1 · Korab Classic)
+# PrintablePaperPDF — Design System (K1 · Korab Classic)
 
 ## Visual Direction
 **K1 · Korab Classic** — Tactile archival drafting studio inspired by precision Swiss stationery and architectural graph paper. Warm parchment ground with fine 20px architectural grid lines, fixed subtle compass-arc drafting geometry, deep slate-navy ink, and a signature crimson 8-point geometric compass-flower seal.

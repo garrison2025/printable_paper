@@ -1339,7 +1339,7 @@ const { page } = Astro.props;
         emitToast('Sketch Imported', doc.name);
       } catch {
         if (shareMsg) shareMsg.textContent = 'Invalid JSON sketch file.';
-        emitToast('Import Failed', 'File must be a valid GridSheet JSON sketch');
+        emitToast('Import Failed', 'File must be a valid PrintablePaperPDF JSON sketch');
       } finally {
         inputEl.value = '';
       }

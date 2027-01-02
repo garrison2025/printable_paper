@@ -26,7 +26,7 @@ const { PUBLISHED_TOOL_PAGES, COMPLIANCE_PATHS } = await loadTsModule('src/data/
 import { createHash } from 'node:crypto';
 const { previewSize } = await loadTsModule('src/lib/units.ts');
 const seenImages = new Set();
-const origin = (process.env.SITE_URL || 'https://example.com').replace(/\/+$/, '');
+const origin = (process.env.SITE_URL || 'https://printablepaperpdf.com').replace(/\/+$/, '');
 const errors = [];
 
 const allExpectedPaths = [...PUBLISHED_TOOL_PAGES.map((p) => p.path), ...COMPLIANCE_PATHS];

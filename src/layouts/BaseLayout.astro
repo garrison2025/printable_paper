@@ -28,7 +28,7 @@ const {
   forceNoindex = false,
 } = Astro.props;
 
-const siteBase = (Astro.site?.toString() || 'https://example.com').replace(/\/+$/, '');
+const siteBase = (Astro.site?.toString() || 'https://printablepaperpdf.com').replace(/\/+$/, '');
 const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`;
 const canonicalUrl = `${siteBase}${normalizedPath}`;
 const previewImageUrl = imagePath ? `${siteBase}${imagePath}` : undefined;
@@ -77,7 +77,7 @@ if (isToolPage && pageSpec) {
         {
           '@type': 'ListItem',
           position: 1,
-          name: 'GridSheet Studio',
+          name: 'PrintablePaperPDF',
           item: `${siteBase}/`,
         },
         {
@@ -114,7 +114,7 @@ const topNavItems = [
     {gscVerification && <meta name="google-site-verification" content={gscVerification} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="GridSheet Studio" />
+    <meta property="og:site_name" content="PrintablePaperPDF" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {!forceNoindex && <meta property="og:url" content={canonicalUrl} />}
@@ -183,7 +183,7 @@ const topNavItems = [
             />
             <circle cx="32" cy="32" r="7" fill="#F5EFE6" />
           </svg>
-          <span>GridSheet Studio</span>
+          <span>PrintablePaperPDF</span>
           <span class="brand-sub">Exact-Scale PDF</span>
         </a>
 
@@ -255,7 +255,7 @@ const topNavItems = [
 
         <div class="footer-bottom">
           <div>
-            <strong>GridSheet Studio</strong> — 100% browser-local exact-scale vector printable paper &amp; online grid canvas. Zero uploads, zero sign-up.
+            <strong>PrintablePaperPDF</strong> — 100% browser-local exact-scale vector printable paper &amp; online grid canvas. Zero uploads, zero sign-up.
           </div>
           <div class="footer-legal">
             <a href="/about/">About</a>

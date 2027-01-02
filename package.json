@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "GridSheet Studio — Exact-Scale Printable Paper Generator & Online Virtual Graph Paper Canvas",
+  "description": "PrintablePaperPDF — Exact-Scale Printable Paper Generator & Online Virtual Graph Paper Canvas",
   "scripts": {
     "dev": "astro dev",
     "prebuild": "node scripts/generate-previews.mjs && node scripts/generate-sitemaps.mjs",

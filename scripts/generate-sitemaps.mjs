@@ -9,7 +9,7 @@ import { loadTsModule } from './_load-ts.mjs';
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, 'public');
-const DEFAULT_ORIGIN = ['https:', '', 'example.com'].join('/');
+const DEFAULT_ORIGIN = 'https://printablepaperpdf.com';
 const SITE_URL = (process.env.SITE_URL || DEFAULT_ORIGIN).replace(/\/+$/, '');
 
 
@@ -53,7 +53,7 @@ fs.writeFileSync(path.join(PUBLIC_DIR, 'image-sitemap.xml'), imageSitemapXml, 'u
 
 // 3. robots.txt (never blocks query params so search engines honor <link rel="canonical">)
 const robotsTxt = [
-  '# GridSheet Studio robots.txt',
+  '# PrintablePaperPDF robots.txt',
   '# Query parameter URLs are intentionally crawlable so search engines honor <link rel="canonical">.',
   'User-agent: *',
   'Allow: /',
@@ -66,7 +66,7 @@ fs.writeFileSync(path.join(PUBLIC_DIR, 'robots.txt'), robotsTxt, 'utf8');
 
 // 4. llms.txt (GEO AI discoverability summary)
 const llmsTxt = [
-  '# GridSheet Studio',
+  '# PrintablePaperPDF',
   '',
   '> Free, 100% browser-local exact-scale printable paper generator and interactive online virtual graph paper canvas. Generates pure vector PDFs (72 pt/in, 2.83464567 pt/mm) with zero server uploads, zero accounts, and built-in X/Y printer scale calibration (90%–110% compensation bounds).',
   '',

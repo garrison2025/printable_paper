@@ -41,8 +41,8 @@ export async function generatePaperPdfBytes(config: PaperConfig, progress?: Prog
   if (config.showRoom && !planLayout(config).fitsSinglePage) throw new Error('Room does not fit');
   if (!Number.isFinite(config.pageCount) || config.pageCount > MAX_PDF_PAGES) throw new RangeError('Maximum 200 pages');
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle('GridSheet Studio — Exact-Scale Printable Paper');
-  pdfDoc.setCreator('GridSheet Studio (Client-Side Vector Engine)');
+  pdfDoc.setTitle('PrintablePaperPDF — Exact-Scale Printable Paper');
+  pdfDoc.setCreator('PrintablePaperPDF (Client-Side Vector Engine)');
   pdfDoc.setProducer('pdf-lib');
 
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -141,7 +141,7 @@ export async function generatePaperPdfBytes(config: PaperConfig, progress?: Prog
  */
 export async function generateTiledFloorPlanPdfBytes(config: PaperConfig, progress?: Progress): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle('GridSheet Studio — Tiled Multi-Page Vector Grid PDF');
+  pdfDoc.setTitle('PrintablePaperPDF — Tiled Multi-Page Vector Grid PDF');
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
@@ -359,7 +359,7 @@ export async function exportVirtualCanvasPdfBytes(
   calibration?: { scaleX?: number; scaleY?: number }
 ): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle('GridSheet Studio — Virtual Graph Paper Drawing');
+  pdfDoc.setTitle('PrintablePaperPDF — Virtual Graph Paper Drawing');
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
   const sx = clampScaleFactor(calibration?.scaleX ?? 1);
