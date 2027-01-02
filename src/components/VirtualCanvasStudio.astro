@@ -1386,6 +1386,19 @@ const { page } = Astro.props;
       resizeCanvas();
     })();
 
+    window.addEventListener('hashchange', () => {
+      const incoming = decodeCanvasFromHash(window.location.hash);
+      if (!incoming) return;
+      doc = incoming;
+      undoStack = [];
+      redoStack = [];
+      syncControlsFromDoc();
+      fitGridToViewport();
+      draw();
+      void persistNow();
+      emitToast('Sketch Loaded from Link', doc.name);
+    });
+
     window.addEventListener('resize', resizeCanvas);
   }
 </script>

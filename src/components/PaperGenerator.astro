@@ -1356,5 +1356,22 @@ const showGridControlsEver =
       }
     }
     render();
+
+    window.addEventListener('hashchange', () => {
+      const h = window.location.hash;
+      if (h.length <= 1 || !h.includes('=')) return;
+      const decoded = decodeConfigFromHash(h, {
+        ...baseConfig,
+        scaleX: profile.scaleX,
+        scaleY: profile.scaleY,
+      });
+      if (!isFloorPlan) delete decoded.showRoom;
+      decoded.scaleX = profile.scaleX;
+      decoded.scaleY = profile.scaleY;
+      config = decoded;
+      syncControlsFromConfig();
+      render();
+      emitToast('Settings Loaded from Link', `${config.paperSize.toUpperCase()} · ${config.orientation}`);
+    });
   }
 </script>

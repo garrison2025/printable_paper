@@ -1467,6 +1467,7 @@ main {
 
 .swatch-stage {
   position: relative;
+  height: 210px;
   padding: 18px 18px 14px;
   background:
     radial-gradient(rgba(29, 43, 54, 0.12) 1px, transparent 1px) 0 0 / 12px 12px,
@@ -1574,9 +1575,11 @@ main {
 }
 
 .swatch-stage img {
-  width: 78%;
-  max-width: 158px;
+  width: auto;
   height: auto;
+  max-width: min(78%, 168px);
+  max-height: 174px;
+  object-fit: contain;
   display: block;
   background: #ffffff;
   border-radius: 2px;
@@ -2746,5 +2749,14 @@ main {
   .export-dock:has(#pdf-job:not([hidden])) { bottom:82px; }
   .preview-stage { min-width:0; }
 }
-#saved-paper-list { display:grid; gap:5px; margin-top:8px; font-size:.8rem; }
-#saved-paper-list button { white-space:normal; overflow-wrap:anywhere; }
+#saved-paper-list { display:grid; gap:6px; margin-top:8px; font-size:.8rem; }
+#saved-paper-list button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+}
