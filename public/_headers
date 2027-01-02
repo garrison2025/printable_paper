@@ -1,6 +1,9 @@
 # Cloudflare Pages response headers
 # Preview/staging host protection: *.pages.dev stays noindex by default until custom domain launch.
-https://*.pages.dev/*
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex, nofollow
 
 /*
