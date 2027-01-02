@@ -846,6 +846,9 @@ main {
 }
 
 .field select {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   padding-right: 10px;
   cursor: pointer;
   color-scheme: light;

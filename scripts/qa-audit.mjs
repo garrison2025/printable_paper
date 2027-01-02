@@ -128,7 +128,13 @@ for (const route of allExpectedPaths) {
   let m;
   while ((m = hrefRegex.exec(html)) !== null) {
     const target = m[1];
-    if (target.startsWith('/_astro/') || target.startsWith('/previews/') || target === '/favicon.svg') {
+    if (
+      target.startsWith('/_astro/') ||
+      target.startsWith('/previews/') ||
+      target === '/favicon.svg' ||
+      target === '/favicon.ico' ||
+      target === '/apple-touch-icon.png'
+    ) {
       const assetPath = path.join(DIST, target.replace(/^\//, ''));
       if (!fs.existsSync(assetPath)) {
         errors.push(`Broken asset link "${target}" on ${route}`);

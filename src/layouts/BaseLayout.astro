@@ -31,7 +31,12 @@ const {
 const siteBase = (Astro.site?.toString() || 'https://printablepaperpdf.com').replace(/\/+$/, '');
 const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`;
 const canonicalUrl = `${siteBase}${normalizedPath}`;
-const previewImageUrl = imagePath ? `${siteBase}${imagePath}` : undefined;
+const resolvedImagePath = imagePath || (!forceNoindex ? '/previews/home-printable-graph-paper.png' : undefined);
+const resolvedImageAlt =
+  imageAlt ||
+  pageSpec?.imageAlt ||
+  (!forceNoindex ? 'PrintablePaperPDF exact-scale vector printable graph paper preview' : undefined);
+const previewImageUrl = resolvedImagePath ? `${siteBase}${resolvedImagePath}` : undefined;
 
 // Production domain is indexable by default; *.pages.dev stays non-indexable via public/_headers (X-Robots-Tag: noindex, nofollow).
 // Set SITE_INDEXABLE=false to force noindex on a build; 404 or explicitly flagged pages ALWAYS stay noindex, nofollow without a self-canonical.
@@ -43,6 +48,16 @@ const cfAnalyticsToken = process.env.PUBLIC_CF_ANALYTICS_TOKEN || '';
 const ga4Id = process.env.PUBLIC_GA4_ID || '';
 
 const structuredData: Record<string, unknown>[] = [];
+if (normalizedPath === '/' && !forceNoindex) {
+  structuredData.push({
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'PrintablePaperPDF',
+    url: `${siteBase}/`,
+    description:
+      'Free 100% browser-local exact-scale printable paper PDF generator, printer X/Y scale calibration sheet, and interactive online virtual graph paper canvas.',
+  });
+}
 if (isToolPage && pageSpec) {
   structuredData.push({
     '@context': 'https://schema.org',
@@ -65,7 +80,7 @@ if (isToolPage && pageSpec) {
       '@type': 'ImageObject',
       contentUrl: previewImageUrl,
       name: pageSpec.h1,
-      description: imageAlt || pageSpec.imageAlt,
+      description: resolvedImageAlt || pageSpec.imageAlt,
       encodingFormat: 'image/png',
     });
   }
@@ -112,14 +127,16 @@ const topNavItems = [
     <meta name="robots" content={robotsDirective} />
     {!forceNoindex && <link rel="canonical" href={canonicalUrl} />}
     {gscVerification && <meta name="google-site-verification" content={gscVerification} />}
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PrintablePaperPDF" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {!forceNoindex && <meta property="og:url" content={canonicalUrl} />}
     {previewImageUrl && <meta property="og:image" content={previewImageUrl} />}
-    {previewImageUrl && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+    {previewImageUrl && resolvedImageAlt && <meta property="og:image:alt" content={resolvedImageAlt} />}
     <meta name="twitter:card" content={previewImageUrl ? 'summary_large_image' : 'summary'} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
