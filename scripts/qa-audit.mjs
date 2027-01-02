@@ -88,7 +88,7 @@ for (const route of allExpectedPaths) {
   } else {
     const t = titleMatch[1].trim();
     if (titles.has(t)) errors.push(`Duplicate <title> "${t}" on ${route} and ${titles.get(t)}`);
-    if (t.length > 65) errors.push(`<title> too long (${t.length} > 65 chars) on ${route}: "${t}"`);
+    if (t.length > 60) errors.push(`<title> too long (${t.length} > 60 chars) on ${route}: "${t}"`);
     titles.set(t, route);
   }
 
@@ -98,7 +98,7 @@ for (const route of allExpectedPaths) {
   } else {
     const d = descMatch[1].trim();
     if (descs.has(d)) errors.push(`Duplicate meta description on ${route} and ${descs.get(d)}`);
-    if (d.length > 165) errors.push(`Meta description too long (${d.length} > 165 chars) on ${route}`);
+    if (d.length > 160) errors.push(`Meta description too long (${d.length} > 160 chars) on ${route}`);
     descs.set(d, route);
   }
 

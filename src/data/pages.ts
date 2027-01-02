@@ -64,7 +64,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'core',
     kind: 'generator',
     shortName: 'Graph Paper Generator',
-    title: 'Free Printable Graph Paper Generator (PDF) | PrintablePaperPDF',
+    title: 'Free Printable Graph Paper Generator | PrintablePaperPDF',
     h1: 'Free Printable Graph Paper Generator',
     description:
       'Generate exact-scale printable graph paper PDFs in inches or mm with fixed spacing, fixed row-by-column grids, batch pages, and printer calibration.',
@@ -228,7 +228,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'core',
     kind: 'calibration',
     shortName: 'Printer Calibration',
-    title: 'Actual Size Graph Paper: Printer Calibration | PrintablePaperPDF',
+    title: 'Actual Size Graph Paper Calibration | PrintablePaperPDF',
     h1: 'Actual Size Graph Paper & Printer Scale Calibration',
     description:
       'Fix printer shrinkage permanently. Print our 100mm and 4-inch test sheet, enter ruler readings, and apply 90%–110% X/Y compensation to every PDF.',
@@ -278,7 +278,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'imperial-grid',
     kind: 'generator',
     shortName: '1/4 Inch Graph Paper',
-    title: '1/4 Inch Graph Paper Printable PDF (4/in) | PrintablePaperPDF',
+    title: '1/4 Inch Graph Paper Printable (4/in) | PrintablePaperPDF',
     h1: '1/4 Inch Graph Paper Printable PDF (4 Squares/In)',
     description:
       'Download exact 1/4 inch graph paper printable PDF (18 pt, 4 squares per inch) for Letter, A4, or 11x17 with bold 1-inch lines and calibration.',
@@ -330,7 +330,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'imperial-grid',
     kind: 'generator',
     shortName: '1/2 Inch Graph Paper',
-    title: 'Printable 1/2 Inch Graph Paper PDF (2/in) | PrintablePaperPDF',
+    title: 'Printable 1/2 Inch Graph Paper (2/in) | PrintablePaperPDF',
     h1: 'Printable 1/2 Inch Graph Paper PDF (2 Squares/In)',
     description:
       'Generate exact printable 1/2 inch graph paper PDF (36 pt per square) for elementary math, knitting charts, sketching, and tabletop grid maps.',
@@ -382,7 +382,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'imperial-grid',
     kind: 'generator',
     shortName: '1 Inch Graph Paper',
-    title: '1 Inch Grid Graph Paper PDF (Large Square) | PrintablePaperPDF',
+    title: '1 Inch Grid Graph Paper (Large Square) | PrintablePaperPDF',
     h1: '1 Inch Graph Paper PDF (Large 1×1 Inch Grid)',
     description:
       'Print true 1 inch by 1 inch graph paper PDF (72 pt per square) for D&D 5ft battle maps, sewing patterns, elementary math, and large craft templates.',
@@ -487,7 +487,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'metric-grid',
     kind: 'generator',
     shortName: '5mm Graph Paper',
-    title: '5mm Graph Paper Printable PDF (A4/Letter) | PrintablePaperPDF',
+    title: '5mm Graph Paper Printable (A4/Letter) | PrintablePaperPDF',
     h1: '5mm Graph Paper Printable PDF (Half-Centimeter)',
     description:
       'Download exact 5mm printable graph paper PDF in A4 or US Letter with bold 1cm accent lines, custom line color, binding margins, and multi-page batching.',
@@ -539,10 +539,10 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'metric-grid',
     kind: 'generator',
     shortName: '2mm Graph Paper',
-    title: '2mm Graph Paper PDF (Fine Millimeter Grid) | PrintablePaperPDF',
+    title: '2mm Graph Paper (Fine Millimeter Grid) | PrintablePaperPDF',
     h1: '2mm Graph Paper PDF (Fine Millimeter Grid)',
     description:
-      'Generate crisp 2mm fine metric graph paper PDF with 1cm bold major lines for precision electronics, PCB layout sketches, scientific plotting, and detailed drafting.',
+      'Generate 2mm fine metric graph paper PDF with 1cm bold major lines for precision electronics, PCB layout sketches, scientific plotting, and clean drafting.',
     primaryKeyword: '2mm graph paper pdf',
     secondaryKeywords: ['millimeter graph paper printable', 'fine metric grid paper'],
     imageAlt: 'Fine 2mm millimeter printable graph paper grid with 1cm accent lines',
@@ -593,7 +593,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'imperial-grid',
     kind: 'generator',
     shortName: '1/8 Inch Graph Paper',
-    title: '1/8 Inch Graph Paper Printable PDF (8/in) | PrintablePaperPDF',
+    title: '1/8 Inch Graph Paper Printable (8/in) | PrintablePaperPDF',
     h1: '1/8 Inch Graph Paper Printable PDF (8 Squares/In)',
     description:
       'Print exact 1/8 inch graph paper printable PDF (9 pt, 8 squares per inch) with 1-inch bold lines for drafting, quilting, and fine plotting.',
@@ -647,7 +647,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'imperial-grid',
     kind: 'generator',
     shortName: '10 Squares/Inch & 10×10',
-    title: 'Ten by Ten & 10 Squares/Inch Graph Paper | PrintablePaperPDF',
+    title: '10x10 & 10 Squares/Inch Graph Paper | PrintablePaperPDF',
     h1: 'Ten by Ten (10x10) & 10 Squares Per Inch Graph Paper',
     description:
       'Toggle between 10 squares per inch (0.10") engineering sheets and a full-page ten by ten (10x10) grid paper PDF with exact vector calibration.',
@@ -728,7 +728,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'lined-notes',
     kind: 'generator',
     shortName: 'Printable Lined Paper',
-    title: 'Printable Lined Paper PDF — Custom Spacing | PrintablePaperPDF',
+    title: 'Printable Lined Paper — Custom Spacing | PrintablePaperPDF',
     h1: 'Printable Lined Paper PDF Generator',
     description:
       'Create printable lined paper PDFs with custom spacing, toggleable red margin line, binding margins, and 1 to 100 pages for binders and tablets.',
@@ -782,10 +782,10 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'lined-notes',
     kind: 'generator',
     shortName: 'College Ruled Paper',
-    title: 'College Ruled Paper Printable PDF (7.1mm) | PrintablePaperPDF',
+    title: 'College Ruled Paper Printable (7.1mm) | PrintablePaperPDF',
     h1: 'College Ruled Paper Printable PDF (7.1mm Lined)',
     description:
-      'Download standard college ruled paper PDF with exact 7.1 mm (9/32 inch) line spacing, vertical red margin rule, and multi-page duplex support for US Letter and A4.',
+      'Download college ruled paper PDF with exact 7.1 mm (9/32 in) line spacing, vertical red margin rule, and multi-page duplex support for US Letter and A4.',
     primaryKeyword: 'college ruled paper printable',
     secondaryKeywords: ['college ruled lined paper pdf', '7.1mm lined paper'],
     imageAlt: 'Standard college ruled printable paper with 7.1mm line spacing and red margin',
@@ -890,7 +890,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'lined-notes',
     kind: 'generator',
     shortName: 'Cornell Notes Template',
-    title: 'Cornell Notes Template PDF (Free Printable) | PrintablePaperPDF',
+    title: 'Cornell Notes Template (Free Printable) | PrintablePaperPDF',
     h1: 'Free Printable Cornell Notes Template PDF',
     description:
       'Generate printable Cornell Notes template PDFs with a title bar, 30% cue column, 70% ruled notes body, and bottom summary box in Letter or A4.',
@@ -943,7 +943,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'technical',
     kind: 'generator',
     shortName: 'Blueprint Paper',
-    title: 'Printable Blueprint Paper PDF (Blue Grid) | PrintablePaperPDF',
+    title: 'Printable Blueprint Paper (Blue Grid) | PrintablePaperPDF',
     h1: 'Printable Blueprint Paper PDF (Classic Cyanotype Grid)',
     description:
       'Generate authentic printable blueprint grid paper PDF with deep Prussian blue background and crisp white vector grid lines in 1/4", 1/8", or 5mm scales.',
@@ -1005,7 +1005,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     title: 'Isometric Graph Paper PDF (3D 30° Grid) | PrintablePaperPDF',
     h1: 'Printable Isometric Graph Paper PDF (30°/60° Grid)',
     description:
-      'Generate exact 30°/60° printable isometric graph paper PDF with equilateral triangles in mm or inches for 3D CAD sketching, product design, piping, and game art.',
+      'Generate exact 30°/60° isometric graph paper PDF with equilateral triangles in mm or inches for 3D CAD sketching, product design, piping, and game art.',
     primaryKeyword: 'isometric graph paper',
     secondaryKeywords: ['print isometric paper', 'isometric graph paper pdf'],
     imageAlt: 'Exact 30 degree and 60 degree printable isometric 3D triangular graph paper',
@@ -1056,7 +1056,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'technical',
     kind: 'generator',
     shortName: 'Polar Graph Paper',
-    title: 'Polar Graph Paper PDF (Circular 15° Grid) | PrintablePaperPDF',
+    title: 'Polar Graph Paper (Circular 15° Grid) | PrintablePaperPDF',
     h1: 'Printable Polar Graph Paper PDF (Circular Grid)',
     description:
       'Print polar graph paper PDF with concentric rings, 15° or 30° radial spokes, and degree labels for trigonometry, antenna lobes, and navigation.',
@@ -1164,10 +1164,10 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'technical',
     kind: 'generator',
     shortName: 'Hexagonal Graph Paper',
-    title: 'Hexagonal Graph Paper PDF (RPG & Chem) | PrintablePaperPDF',
+    title: 'Hexagonal Graph Paper (RPG & Chem) | PrintablePaperPDF',
     h1: 'Printable Hexagonal Graph Paper PDF (Hex Grid)',
     description:
-      'Print exact regular hexagonal graph paper PDF in flat-top or pointy-top orientation. Ideal for organic chemistry carbon rings, tabletop RPG hex crawls, and quilting.',
+      'Print exact regular hexagonal graph paper PDF in flat-top or pointy-top orientation for organic chemistry carbon rings, tabletop RPG hex crawls, and quilting.',
     primaryKeyword: 'hexagonal graph paper pdf',
     secondaryKeywords: ['hex grid paper printable', 'dnd hex map paper'],
     imageAlt: 'Printable hexagonal graph paper PDF with regular flat-top hexagons',
@@ -1218,10 +1218,10 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'technical',
     kind: 'generator',
     shortName: 'Engineering Paper',
-    title: 'Engineering Graph Paper PDF (5 Squares/In) | PrintablePaperPDF',
+    title: 'Engineering Graph Paper (5 Squares/In) | PrintablePaperPDF',
     h1: 'Engineering Graph Paper PDF (Computation Pad)',
     description:
-      'Generate classic green-tinted printable engineering computation pad PDF with 5 squares per inch (0.20 in), 3-column header title block, and bold 1-inch accent lines.',
+      'Generate green-tinted printable engineering computation pad PDF with 5 squares per inch (0.20 in), 3-column header title block, and bold 1-inch accent lines.',
     primaryKeyword: 'engineering graph paper pdf',
     secondaryKeywords: ['green engineering computation pad printable', '5 squares per inch engineering paper'],
     imageAlt: 'Classic green engineering computation pad PDF with 5-squares-per-inch grid and header box',
@@ -1276,7 +1276,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'technical',
     kind: 'generator',
     shortName: 'Semi-Log Graph Paper',
-    title: 'Semi-Log Scale Graph Paper PDF (1–6 Cycles) | PrintablePaperPDF',
+    title: 'Semi-Log Scale Graph Paper (1–6 Cycles) | PrintablePaperPDF',
     h1: 'Printable Semi-Log Scale Graph Paper PDF (1–6 Cycles)',
     description:
       'Generate exact semi-log scale graph paper PDF with 1 to 6 log-10 vertical cycles, 2–9 decade subdivisions, and linear horizontal divisions.',
@@ -1332,7 +1332,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'technical',
     kind: 'floor-plan',
     shortName: 'Floor Plan Graph Paper',
-    title: 'Floor Plan Graph Paper & Tiled Scale PDF | PrintablePaperPDF',
+    title: 'Floor Plan Graph Paper & Tiled Scale | PrintablePaperPDF',
     h1: 'Floor Plan & Scale Drawing Graph Paper',
     description:
       'Enter room dimensions and pick a scale (1:20 to 1:200, 1/4"=1ft). Auto-check single-page fit or export multi-page tiled PDFs with crop marks.',
@@ -1392,7 +1392,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'paper-size',
     kind: 'generator',
     shortName: 'A4 Printable Paper',
-    title: 'A4 Paper Printable Templates PDF (Grid/Dot) | PrintablePaperPDF',
+    title: 'A4 Printable Paper Templates (Grid/Dot) | PrintablePaperPDF',
     h1: 'Printable A4 Paper Templates PDF (210 × 297 mm)',
     description:
       'Download exact ISO A4 (210 × 297 mm) printable templates in one click: 5mm grid, 1cm grid, ruled lined paper, dot grid, or blank multi-page A4 PDF.',
@@ -1473,7 +1473,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     title: 'A3 Graph Paper PDF (297×420mm Metric) | PrintablePaperPDF',
     h1: 'Printable A3 Graph Paper PDF (297 × 420 mm)',
     description:
-      'Generate exact ISO A3 (297 × 420 mm) large-format metric graph paper PDF in 5mm, 10mm, or 2mm grids for architectural layouts, studio sketches, and wide schematics.',
+      'Generate exact ISO A3 (297 × 420 mm) metric graph paper PDF in 5mm, 10mm, or 2mm grids for architectural layouts, studio sketches, and wide schematics.',
     primaryKeyword: 'a3 graph paper',
     secondaryKeywords: ['a3 grid paper printable pdf', 'large metric graph paper'],
     imageAlt: 'Large format ISO A3 297x420mm printable metric graph paper',
@@ -1526,7 +1526,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     title: '11x17 Graph Paper PDF (Tabloid / Ledger) | PrintablePaperPDF',
     h1: 'Printable 11x17 Graph Paper PDF (Tabloid / Ledger)',
     description:
-      'Download exact 11×17 inch (Tabloid / Ledger) printable graph paper PDF in 1/4", 1/8", or 1-inch grids for blueprints, large floor plans, and RPG battle mats.',
+      'Download exact 11×17 in (Tabloid / Ledger) graph paper PDF in 1/4, 1/8, or 1-inch grids for blueprints, large floor plans, and RPG battle mats.',
     primaryKeyword: '11x17 graph paper',
     secondaryKeywords: ['tabloid ledger grid paper pdf', '11 by 17 graph paper printable'],
     imageAlt: 'Large 11x17 inch tabloid ledger printable graph paper sheet',
@@ -1576,7 +1576,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'classroom-music',
     kind: 'generator',
     shortName: 'Math Grid Paper',
-    title: 'Math Grid Paper PDF — Blank Classroom Grid | PrintablePaperPDF',
+    title: 'Math Grid Paper — Blank Classroom Grid | PrintablePaperPDF',
     h1: 'Printable Math Grid Paper PDF (Blank Classroom Grid)',
     description:
       'Print blank math grid paper PDF in 1/4", 1/2", or 1 cm squares for long division alignment, area models, and graphing with zero clutter.',
@@ -1631,10 +1631,10 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'classroom-music',
     kind: 'generator',
     shortName: 'Coordinate Plane Paper',
-    title: 'Coordinate Plane Graph Paper PDF (4-Quad) | PrintablePaperPDF',
+    title: 'Coordinate Plane Graph Paper (4-Quad) | PrintablePaperPDF',
     h1: 'Coordinate Plane Graph Paper PDF (4-Quadrant XY)',
     description:
-      'Generate crisp 4-quadrant XY coordinate plane graph paper PDF with bold axes, optional numeric labels, and 1-per-page or 4-per-page layouts for algebra and geometry.',
+      'Generate 4-quadrant XY coordinate plane graph paper PDF with bold axes, optional numeric labels, and 1-per-page or 4-per-page layouts for algebra and math.',
     primaryKeyword: 'coordinate plane graph paper',
     secondaryKeywords: ['4 quadrant coordinate grid pdf', 'xy axis graph paper printable'],
     imageAlt: '4-quadrant XY coordinate plane printable graph paper with labeled axes',
@@ -1684,7 +1684,7 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'classroom-music',
     kind: 'generator',
     shortName: 'Blank Multiplication Grid',
-    title: 'Blank Multiplication Grid Printable (12x12) | PrintablePaperPDF',
+    title: 'Blank Multiplication Grid Chart (12x12) | PrintablePaperPDF',
     h1: 'Blank Multiplication Grid Printable (10x10 & 12x12 PDF)',
     description:
       'Download clean, empty 10×10 and 12×12 blank multiplication chart grids as crisp vector PDFs. Shaded header row and column with empty cells for student practice.',
@@ -1736,10 +1736,10 @@ export const TOOL_PAGES: ToolPageSpec[] = [
     category: 'classroom-music',
     kind: 'generator',
     shortName: 'Blank Staff Paper',
-    title: 'Blank Staff Paper PDF — Standard & Grand | PrintablePaperPDF',
+    title: 'Blank Staff Paper — Standard & Grand | PrintablePaperPDF',
     h1: 'Printable Blank Music Staff Paper PDF',
     description:
-      'Generate crisp blank music manuscript staff paper PDF with customizable stave count (4 to 14 staves) or paired Grand Staff systems for composition and music theory.',
+      'Generate blank music manuscript staff paper PDF with customizable stave count (4 to 14 staves) or paired Grand Staff systems for composition and music theory.',
     primaryKeyword: 'blank staff paper',
     secondaryKeywords: ['staff paper pdf', 'music manuscript paper'],
     imageAlt: 'Printable blank 5-line music manuscript staff paper sheet on white background',
