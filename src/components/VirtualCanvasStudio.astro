@@ -521,6 +521,9 @@ const { page } = Astro.props;
           projects = await listCanvasProjects();
           if (version !== revision) return;
           if (!projects.some(p => p.id === data.id)) throw new Error('Save not verified');
+          if (window.location.hash.startsWith('#canvas=')) {
+            window.history.replaceState(null, '', location.pathname + location.search);
+          }
           dirty = false;
           saveStatus(`Saved locally (${new Date().toLocaleTimeString()})`);
           renderProjectList();
@@ -1348,7 +1351,7 @@ const { page } = Astro.props;
     // URL Hash Share Link
     document.getElementById('btn-copy-hash')?.addEventListener('click', async () => {
       const hash = encodeCanvasToHash(doc);
-      window.history.replaceState(null, '', hash);
+      // Copy a snapshot without turning it into the editor's reload target.
       const url = `${window.location.origin}${window.location.pathname}${hash}`;
       const isLarge = hash.length > 8000;
       try {
@@ -1365,8 +1368,8 @@ const { page } = Astro.props;
             : 'Anyone with this URL can open your grid'
         );
       } catch {
-        if (shareMsg) shareMsg.textContent = 'Canvas hash updated in address bar.';
-        emitToast('Canvas Link Updated', 'Copy the URL directly from your address bar');
+        window.prompt('Copy this sketch link', url);
+        if (shareMsg) shareMsg.textContent = 'Use the copy dialog to share this sketch.';
       }
     });
 
@@ -1386,9 +1389,9 @@ const { page } = Astro.props;
       resizeCanvas();
     })();
 
-    window.addEventListener('hashchange', () => {
+    window.addEventListener('hashchange', async () => {
       const incoming = decodeCanvasFromHash(window.location.hash);
-      if (!incoming) return;
+      if (!incoming || !(await canSwitch())) return;
       doc = incoming;
       undoStack = [];
       redoStack = [];

@@ -538,3 +538,31 @@ test('Storage failure propagates to the canvas UI', async () => {
   await assert.rejects(canvasDb.saveCanvasProject(canvasDb.createBlankCanvasProject()), /IndexedDB/);
   await assert.rejects(canvasDb.deleteCanvasProject('test'), /IndexedDB/);
 });
+
+test('480 grid capacities match independent integer micrometre calculations', () => {
+  let cases = 0;
+  for (const [paperSize, p] of Object.entries(units.PAPER_SIZES))
+    for (const orientation of ['portrait','landscape'])
+      for (const marginMm of [5,10,12.7,15,20])
+        for (const [unit, spacingValue] of [['mm',2],['mm',5],['mm',10],['in',.25],['in',.125],['in',.1],['in',.5],['in',1]]) {
+          const c = {...DEFAULT_PAPER_CONFIG, paperSize, orientation, marginMm, unit, spacingValue};
+          const m = computeGridMetrics(c);
+          const pitch = Math.round(spacingValue * (unit === 'in' ? 25400 : 1000));
+          const expected = [p.widthMm,p.heightMm].map(v => Math.floor(Math.round((v-2*marginMm)*1000)/pitch));
+          if (orientation === 'landscape') expected.reverse();
+          assert.deepEqual([m.cols,m.rows], expected, JSON.stringify(c));
+          cases++;
+        }
+  assert.equal(cases,480);
+  const c = {...DEFAULT_PAPER_CONFIG, paperSize:'a4', unit:'mm', marginMm:10, spacingValue:5.0000001};
+  assert.equal(computeGridMetrics(c).cols,37);
+});
+
+test('converted minimum pitch and room bounds survive share links', () => {
+  for (const [roomUnit,roomWidth] of [['m',0.3048],['ft',500/0.3048]]) {
+    const c = {...DEFAULT_PAPER_CONFIG, roomUnit, roomWidth, unit:'in', spacingValue:1/25.4};
+    const restored = decodeConfigFromHash(encodeConfigToHash(c), DEFAULT_PAPER_CONFIG);
+    assert.equal(restored.roomWidth, roomWidth);
+    assert.ok(Math.abs(computeGridMetrics(restored).cellMm-1)<1e-10);
+  }
+});

@@ -44,6 +44,15 @@ with sync_playwright() as pw:
         _, paths = download()
         assert any(abs(p["rect"].width - width) < 0.01 and p["rect"].height > 100 for p in paths)
     page.select_option("#ctl-room-unit", "m")
+    assert float(page.input_value("#ctl-room-w")) == 9.144
+    assert float(page.input_value("#ctl-room-l")) == 6.096
+    assert page.input_value("#ctl-floor-scale") == "96"
+    page.select_option("#ctl-room-unit", "ft")
+    assert page.input_value("#ctl-room-w") == "30"
+    page.select_option("#ctl-room-unit", "m")
+    # Deliberately choose a new scale and grid for the tiling scenario.
+    page.select_option("#ctl-floor-scale", "50")
+    page.select_option("#ctl-unit", "mm")
     page.fill("#ctl-room-w", "19")
     page.fill("#ctl-room-l", "9")
     page.fill("#ctl-spacing", "1")
@@ -58,6 +67,20 @@ with sync_playwright() as pw:
     assert page.is_disabled("#btn-download-pdf")
     assert "Recommended" not in page.inner_text("#floor-fit-status")
     visit("/")
+    page.select_option("#ctl-paper-size", "a4")
+    page.select_option("#ctl-unit", "mm")
+    page.click("summary:has-text('Margins')")
+    page.fill("#ctl-margin", "10")
+    for pitch in (1, 2, 5):
+        page.fill("#ctl-spacing", str(pitch))
+        before = page.inner_text("#metric-summary").split("grid")[0]
+        page.select_option("#ctl-unit", "in")
+        assert page.inner_text("#metric-summary").split("grid")[0] == before
+        page.select_option("#ctl-unit", "mm")
+        assert float(page.input_value("#ctl-spacing")) == pitch
+    expect(page.locator("#metric-summary")).to_contain_text("38 × 55")
+    _, lines = download()
+    assert len([p for p in lines if p["rect"].height > 700 and p["rect"].width < 0.1]) == 39
     page.fill("#ctl-page-count", "100")
     page.click("#btn-download-pdf")
     def unexpected(_):
@@ -91,7 +114,25 @@ with sync_playwright() as pw:
     page.click('[title="Delete project"]')
     page.click("#recover-project")
     expect(page.locator("#cv-project-list")).to_contain_text("Test sketch")
-    print("Persistence, undo and recovery passed")
+    page.click('#cv-project-list button:has-text("Test sketch")')
+    page.context.grant_permissions(["clipboard-read","clipboard-write"])
+    page.click("#btn-copy-hash")
+    page.wait_for_function("async () => (await navigator.clipboard.readText()).includes('#canvas=')")
+    shared = page.evaluate("navigator.clipboard.readText()")
+    assert "#" not in page.url
+    page.fill("#cv-project-name", "Recent draft")
+    expect(page.locator("#cv-project-list")).to_contain_text("Recent draft")
+    page.reload()
+    expect(status).to_contain_text("Loaded")
+    expect(page.locator("#cv-project-name")).to_have_value("Recent draft")
+    page.goto(shared)
+    expect(page.locator("#cv-project-name")).to_have_value("Test sketch")
+    page.wait_for_function("!location.hash")
+    count = page.locator('[title="Delete project"]').count()
+    page.reload()
+    expect(status).to_contain_text("Loaded")
+    expect(page.locator('[title="Delete project"]')).to_have_count(count)
+    print("Persistence, undo, sharing and recovery passed")
 
     page.set_viewport_size({"width": 360, "height": 800})
     downloads = 0
@@ -120,3 +161,7 @@ with sync_playwright() as pw:
     print("36 mobile routes, 32 PDFs, print scale and unavailable storage passed")
     browser.close()
 server.shutdown()
+
+if os.getenv("GITHUB_EVENT_NAME") == "schedule":
+    from production import check
+    check()

@@ -314,6 +314,16 @@ export interface GridMetrics {
   marginWarning: string | null;
 }
 
+// Only snap values within floating-point noise of the next whole cell.
+function wholeCells(span: number, pitch: number) {
+  const count = span / pitch;
+  return Math.max(1, Math.floor(count + 32 * Number.EPSILON * Math.max(1, count)));
+}
+
+export function roomLimits(unit: 'm' | 'ft') {
+  return unit === 'm' ? [0.3048, 500] : [1, 500 / 0.3048];
+}
+
 export function computeGridMetrics(config: PaperConfig, pageIndex = 0): GridMetrics {
   const { widthPt: pageWidthPt, heightPt: pageHeightPt } = getPageDimensionsPt(
     config.paperSize,
@@ -347,11 +357,11 @@ export function computeGridMetrics(config: PaperConfig, pageIndex = 0): GridMetr
     rows = Math.max(1, Math.min(250, Math.round(config.fixedRows || 20)));
     cellPt = Math.min(effectiveUsableWidthPt / cols, effectiveUsableHeightPt / rows);
   } else {
-    const minSpacing = config.unit === 'in' ? 0.05 : 1;
+    const minSpacing = config.unit === 'in' ? 1 / MM_PER_INCH : 1;
     const rawSpacing = Math.max(minSpacing, config.spacingValue || (config.unit === 'in' ? 0.25 : 5));
     cellPt = Math.max(2.5, valueToPt(rawSpacing, config.unit));
-    cols = Math.max(1, Math.floor(effectiveUsableWidthPt / cellPt));
-    rows = Math.max(1, Math.floor(effectiveUsableHeightPt / cellPt));
+    cols = wholeCells(effectiveUsableWidthPt, cellPt);
+    rows = wholeCells(effectiveUsableHeightPt, cellPt);
   }
 
   const gridWidthPt = cols * cellPt;
@@ -454,7 +464,7 @@ export function computeFloorPlanFit(
   const drawingWidthMm = roomWidthMm / scaleRatio;
   const drawingLengthMm = roomLengthMm / scaleRatio;
 
-  const fitsSinglePage = drawingWidthMm <= usableWidthMm && drawingLengthMm <= usableHeightMm;
+  const fitsSinglePage = drawingWidthMm <= usableWidthMm + 1e-9 && drawingLengthMm <= usableHeightMm + 1e-9;
 
   const system = roomUnit === 'm' ? 'metric' : 'imperial';
   const candidates = FLOOR_PLAN_SCALES.filter((s) => s.system === system);
@@ -601,7 +611,7 @@ export function decodeConfigFromHash(hash: string, base: PaperConfig): PaperConf
   numField('marginMm', 0, 50);
   numField('bindingMarginMm', 0, 40);
   numField('pageCount', 1, 200);
-  numField('spacingValue', 0.05, 100);
+  numField('spacingValue', next.unit === 'in' ? 1 / MM_PER_INCH : 1, next.unit === 'in' ? 100 : 2540);
   numField('fixedCols', 1, 200);
   numField('fixedRows', 1, 200);
   numField('majorEvery', 0, 20);
@@ -615,8 +625,7 @@ export function decodeConfigFromHash(hash: string, base: PaperConfig): PaperConf
   numField('dotRadiusPt', 0.4, 3.0);
   numField('logCycles', 1, 6);
   numField('staffCount', 4, 16);
-  numField('roomWidth', 1, 500);
-  numField('roomLength', 1, 500);
+
   numField('floorScaleRatio', 10, 500);
   numField('tileOverlapMm', 5, 30);
 
@@ -662,6 +671,9 @@ export function decodeConfigFromHash(hash: string, base: PaperConfig): PaperConf
 
   const roomUnit = params.get('roomUnit');
   if (roomUnit === 'm' || roomUnit === 'ft') next.roomUnit = roomUnit;
+  const [minRoom, maxRoom] = roomLimits(next.roomUnit);
+  numField('roomWidth', minRoom, maxRoom);
+  numField('roomLength', minRoom, maxRoom);
 
   return next;
 }
