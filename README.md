@@ -20,11 +20,11 @@ npm run dev
 
 ## Build & QA Audit
 ```bash
-# Preview build (default: noindex protection enabled)
+# Production build (default: index, follow for https://printablepaperpdf.com; zero env vars required)
 npm run check
 
-# Production build (after physical print check & custom domain binding)
-SITE_URL=https://printablepaperpdf.com PUBLIC_CONTACT_EMAIL=contact@printablepaperpdf.com SITE_INDEXABLE=true npm run check
+# Optional staging/noindex build
+SITE_INDEXABLE=false npm run check
 ```
 
 Use the actual support address and verified HTTPS origin in production. Keep preview builds non-indexable. Check both axes on a physical print at 100% and record printer, OS, paper, settings and measurements before launch.

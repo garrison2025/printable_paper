@@ -80,7 +80,7 @@ for (const route of allExpectedPaths) {
   }
   const html = fs.readFileSync(htmlFile, 'utf8');
 
-  const robots = process.env.SITE_INDEXABLE === 'true' ? 'index, follow' : 'noindex, nofollow';
+  const robots = process.env.SITE_INDEXABLE !== 'false' ? 'index, follow' : 'noindex, nofollow';
   if (!html.includes(`<meta name="robots" content="${robots}"`)) errors.push('Wrong robots on ' + route);
   const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
   if (!titleMatch) {

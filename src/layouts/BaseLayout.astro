@@ -33,9 +33,9 @@ const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canon
 const canonicalUrl = `${siteBase}${normalizedPath}`;
 const previewImageUrl = imagePath ? `${siteBase}${imagePath}` : undefined;
 
-// Preview protection: default noindex unless SITE_INDEXABLE=true is explicitly set at production build time
-// 404 or explicitly flagged pages ALWAYS stay noindex, nofollow without a self-canonical.
-const isIndexable = !forceNoindex && process.env.SITE_INDEXABLE === 'true';
+// Production domain is indexable by default; *.pages.dev stays non-indexable via public/_headers (X-Robots-Tag: noindex, nofollow).
+// Set SITE_INDEXABLE=false to force noindex on a build; 404 or explicitly flagged pages ALWAYS stay noindex, nofollow without a self-canonical.
+const isIndexable = !forceNoindex && process.env.SITE_INDEXABLE !== 'false';
 const robotsDirective = isIndexable ? 'index, follow' : 'noindex, nofollow';
 
 const gscVerification = process.env.PUBLIC_GSC_VERIFICATION || '';

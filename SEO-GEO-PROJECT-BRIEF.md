@@ -3,8 +3,8 @@
 - **Approved Source**: `printable_paper_virtual_canvas_studio_v1_0.md` (V1.2 Final Approved GO Blueprint, 2026-12-27)
 - **Language Policy**: English-only initial release (`en`). Multi-language directories (`/es/`, `/pt/`, `/de/`, `/fr/`, `/zh/`) are **NOT authorized** until Day 270 traffic gates pass and explicit owner approval is granted.
 - **Indexation Policy**:
-  - Preview (`*.pages.dev` or `SITE_INDEXABLE !== 'true'`): `X-Robots-Tag: noindex, nofollow` + `<meta name="robots" content="noindex, nofollow" />`.
-  - Production (custom domain + `SITE_INDEXABLE=true` after physical print calibration verification): `index, follow`, self-referencing `<link rel="canonical">`.
+  - Production (`https://printablepaperpdf.com`, default when `SITE_INDEXABLE !== 'false'`): `index, follow`, self-referencing `<link rel="canonical">`.
+  - Preview (`*.pages.dev` or `SITE_INDEXABLE=false`): `*.pages.dev` stays non-indexable via `public/_headers` (`X-Robots-Tag: noindex, nofollow`), and `SITE_INDEXABLE=false` forces `<meta name="robots" content="noindex, nofollow" />`.
 - **Parameter URL Policy**:
   - Tool configuration sharing uses **URL Hash** (`#pages=10&color=gray`) to prevent duplicate crawlable URLs.
   - `robots.txt` MUST NOT disallow query parameters so crawlers can fetch and obey `<link rel="canonical">`.
